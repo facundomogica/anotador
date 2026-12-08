@@ -388,7 +388,10 @@ async function playRound(){
   const order=[...Array(n).keys()].map(k=>(S.dealer+1+k)%n);
   log(P(S.dealer),`Ronda ${S.round}: reparte ${NM(P(S.dealer))}, una carta a cada uno.`);render();await sleep(700);
   R.phase="deal";
-  for(const i of order){if(R.over)break;const p=P(i);if(p.busted||p.stayed)continue;UI.turn=i;const c=draw();if(!c)break;await resolveCard(p,c,"reparto inicial")}
+  for(const i of order){if(R.over)break;const p=P(i);if(p.busted||p.stayed)continue;UI.turn=i;
+    if(p.cards.length){render();let hit;if(isMe(p)){hit=await askHit(p)}else{await sleep(450);hit=botHit(p)}
+      if(!hit){p.stayed=true;log(p,V(p,`se planta en el reparto con ${roundScore(p)}.`,`te plantás en el reparto con ${roundScore(p)}.`));render();continue}}
+    const c=draw();if(!c)break;await resolveCard(p,c,"reparto inicial")}
   R.phase="turns";
   if(!R.over)log(null,"Ahora, por turno: cada uno pide una carta o se planta.");
   while(!R.over&&S.players.some(active)){
@@ -475,7 +478,7 @@ function render(){
   h+=`<section class="me${pk&&pk.kind==="player"&&pk.list.includes(me.idx)?" pickp":""}${flash?" hitme":""}" data-p="${me.idx}" style="--c:${me.color}">${R.hits.length?`<div class="hits">${R.hits.slice(0,2).map((x,i)=>`<p${i?"":" class=new"} style="--c:${x.col}">⚡ ${esc(x.t)}</p>`).join("")}</div>`:""}${rowHTML(me,true)}`;
   if(pk){h+=`<div class="prompt">${esc(pk.prompt)}</div>`;
     if(pk.kind==="player")h+=`<div class="ptarget">${pk.list.map(i=>`<button data-tp="${i}" style="--c:${P(i).color}">${i===me.idx?"A mí":esc(P(i).name)}</button>`).join("")}</div>`}
-  else if(UI.ask)h+=`<div class="btns"><button class="hit" id="bHit">Pedir</button><button class="stay" id="bStay" ${UI.ask.zero?"disabled":""}>Plantarse</button></div>${UI.ask.zero?`<p class="wait">Con el Cero tenés que seguir pidiendo.</p>`:""}`;
+  else if(UI.ask)h+=`${R.phase==="deal"?`<p class="prompt">Ya tenés cartas antes del reparto: ¿querés tu carta o te plantás?</p>`:""}<div class="btns"><button class="hit" id="bHit">Pedir</button><button class="stay" id="bStay" ${UI.ask.zero?"disabled":""}>Plantarse</button></div>${UI.ask.zero?`<p class="wait">Con el Cero tenés que seguir pidiendo.</p>`:""}`;
   else if(R.forced&&!meOut())h+=`<p class="prompt">${esc(R.forced)}</p>`;
   else if(meOut())h+=`${R.forced?`<p class="prompt">${esc(R.forced)}</p>`:`<p class="wait">${me.busted?"Te pasaste":"Estás plantado"}: la máquina juega rápido.</p>`}<button id="bSkip" style="display:block;width:100%;min-height:52px;margin-top:8px;border:0;border-radius:14px;background:#2d388f;color:#fef7da;font:900 18px Overpass,Roboto,sans-serif;border-bottom:4px solid #f06252;cursor:pointer" ${SKIP?"disabled":""}>${SKIP?"Saltando…":"Omitir y ver el resultado ⏭"}</button>`;
   else h+=`<p class="wait">${R.phase==="deal"?"Reparto: una carta para cada uno. Después te va a preguntar si pedís o te plantás.":me.busted?"Te pasaste: esperá a la próxima ronda.":me.stayed?"Estás plantado: ya no te van a preguntar en esta ronda.":UI.turn!=null?`Juega ${esc(NM(P(UI.turn)))}… después te toca decidir.`:""}</p>`;

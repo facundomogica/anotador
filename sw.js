@@ -1,6 +1,6 @@
 // Anotador: funciona sin conexión.
 // Al cambiar cualquier archivo, subí el número de VERSION para que los celulares bajen lo nuevo.
-const VERSION = 'anotador-v4';
+const VERSION = 'anotador-v5';
 const FONTS = 'anotador-fuentes';
 const ARCHIVOS = [
   './', 'index.html', 'juegos.html', 'truco.html', 'falso.html', 'bot.html',
