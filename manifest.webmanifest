@@ -1,0 +1,17 @@
+{
+  "name": "Anotador",
+  "short_name": "Anotador",
+  "description": "Anotador de juegos: Truco, Flip 7, UNO, La Papa, Conga y más",
+  "lang": "es-AR",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#2d388f",
+  "theme_color": "#2d388f",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
