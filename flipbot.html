@@ -129,6 +129,10 @@ main{flex:1;min-height:0;width:100%;max-width:680px;margin:0 auto;display:flex;f
 .stay{background:var(--coral);color:#fff;box-shadow:0 4px 0 #b9443a}
 .btns button:active{transform:translateY(3px)}
 .btns button:disabled{opacity:.3;transform:none}
+.killb{display:block;width:100%;min-height:44px;margin-top:10px;border-radius:12px;background:#2b2f36;color:#fff;font:900 16px Overpass,sans-serif;border-bottom:4px solid #e0483a}
+.mseg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.learn{margin-top:12px;font-size:13px;line-height:1.35;background:var(--card);border:2px dashed var(--line);border-radius:12px;padding:8px 10px}
+.learn button{margin-top:6px;font-size:12px;font-weight:800;text-decoration:underline;color:var(--soft)}
 .wait{margin:8px 0 2px;text-align:center;font-weight:700;color:#c9cfe6;font-size:14px;min-height:20px}
 .prompt{margin-top:8px;background:var(--yel);color:var(--navy);border-radius:12px;padding:8px 12px;font-weight:800;font-size:14px}
 .ptarget{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
@@ -195,7 +199,8 @@ let SPEED=1;try{SPEED=+localStorage.getItem("juego-flip7-speed")||1}catch(e){}
 let SKIP=false;
 const meOut=()=>{try{const me=S&&S.players.find(p=>p.me);return!!(R&&running&&!R.over&&R.phase==="turns"&&me&&(me.busted||me.stayed))}catch(e){return false}};
 const PEND=new Set();
-const sleep=ms=>new Promise(r=>{if(SKIP)return r();const o={r};o.t=setTimeout(()=>{PEND.delete(o);r()},ms*SPEED*(meOut()?.3:1));PEND.add(o)});
+let SIM=false;
+const sleep=ms=>SIM?Promise.resolve():new Promise(r=>{if(SKIP)return r();const o={r};o.t=setTimeout(()=>{PEND.delete(o);r()},ms*SPEED*(meOut()?.3:1));PEND.add(o)});
 let SKIPPED=0;
 function skipNow(){if(SKIP)return;SKIP=true;SKIPPED=Date.now();UI.rev=null;PEND.forEach(o=>{clearTimeout(o.t);o.r()});PEND.clear();render()}
 let NOCLICK=0;
@@ -209,6 +214,7 @@ const PCOL=["#f06252","#3cb4c8","#8bc34a","#f5a623","#9b59b6","#e84393","#16a085
 const NCOL={0:["#2b2b33","#7d7d88"],1:["#9a8f80","#d8cdb8"],2:["#e0c21a","#fff07a"],3:["#e0334f","#ff8fa0"],4:["#14a3a3","#7fe3e3"],5:["#2fa84f","#9be08a"],6:["#8e3fc4","#d6a6f5"],7:["#d1338f","#ff9fd0"],8:["#7ab51d","#d6f06a"],9:["#f07d16","#ffc27a"],10:["#e0302b","#ff9a8a"],11:["#6e86d9","#c3d0ff"],12:["#7d8590","#d4d8de"],13:["#2f7bd5","#9ccdff"]};
 const NNAME=["CERO","UNO","DOS","TRES","CUATRO","CINCO","SEIS","SIETE","OCHO","NUEVE","DIEZ","ONCE","DOCE","TRECE"];
 const ACT={one:{n:"¡Una más!",l:["UNA","MÁS"],g:"+1",bg:"#7fd0f0",k:"#2f8fd6"},four:{n:"¡Flip Cuatro!",l:["FLIP","CUATRO"],g:"4",bg:"#f4e85a",k:"#c9a400"},swap:{n:"Intercambiar",l:["INTER-","CAMBIO"],g:"⇄",bg:"#a6dc55",k:"#4f9a1a"},steal:{n:"Robar",l:["ROBAR",""],g:"»",bg:"#f7a944",k:"#d1700d"},discard:{n:"Descartar",l:["DESCAR-","TAR"],g:"✕",bg:"#b0a4ea",k:"#6e5cc4"}};
+Object.assign(ACT,{three:{n:"¡Flip Tres!",l:["FLIP","TRES"],g:"3",bg:"#f4e85a",k:"#c9a400"},freeze:{n:"Congelar",l:["CONGE-","LAR"],g:"❄",bg:"#9fdcf6",k:"#2f7fb8"},chance:{n:"Segunda oportunidad",l:["SEGUNDA","OPORT."],g:"♥",bg:"#f7a8bd",k:"#d1336a"},kill:{n:"Kill a Card",l:["KILL A","CARD"],g:"✝",bg:"#e0483a",k:"#5e0d0d"}});
 const NAVY="#26337f";
 function fans(k,k2){const f=(x,dir)=>[0,1,2].map(i=>`<path d="M${x} ${30+i*1} a${13-i*3} ${13-i*3} 0 0 ${dir} 0 ${24-i*2}z" fill="${i%2?k2:k}" stroke="${NAVY}" stroke-width=".6"/>`).join("");return f(4.5,1)+f(55.5,0)}
 function cardSVG(c){
@@ -218,8 +224,10 @@ function cardSVG(c){
     if(c.sp==="zero"){inner="#e9e4f2";body=fans("#ff6b6b","#ffd93d")+num("0","#3d3d45","#fff",34);rib="EL CERO";ribFill="#2b2b33";ribInk="#fff"}
     else if(c.sp==="unl"){inner="#d9d9df";frame="#9a9aa6";top="#9a9aa6";body=fans("#7d7d88","#c4c4cc")+num("7","#5a5a66","#fff",34);rib="DESAFORT.";ribFill="#4a4a55";ribInk="#fff"}
     else if(c.sp==="luck"){inner="#ffe8a3";body=fans("#e0a92e","#fff2b8")+num("13","#d4a017","#fff3c4",28);rib="DE LA SUERTE";ribFill="#d4a017";ribInk="#fff"}
+    else if(c.sp==="can"){inner="#dfe3ea";frame="#7d8590";top="#7d8590";body=fans("#3a3f47","#c4c9d2")+num("1","#3a3f47","#fff",34);rib="ONE CAN";ribFill="#2b2f36";ribInk="#fff"}
     else{body=fans(k,k2)+num(String(c.v),k,"#fff",c.v>=10?28:34);rib=NNAME[c.v]}}
-  else if(c.t==="m"){inner="#ec4b3c";frame="#ffd23f";top="#ffd23f";body=num(c.v==="half"?"÷2":"−"+(-c.v),"#ffd23f","#fff",c.v===-10||c.v==="half"?24:28);rib="MODIFICA";ribFill="#ffd23f";ribInk=NAVY}
+  else if(c.t==="m"){if(c.v==="murder"){inner="#2b2f36";frame="#e8c21a";top="#e8c21a";body=num("+1","#e8c21a","#fff",28);rib="MURDER";ribFill="#e8c21a";ribInk=NAVY}
+    else{const pos=c.v==="x2"||c.v>0;inner=pos?"#2f9e5a":"#ec4b3c";frame="#ffd23f";top="#ffd23f";body=num(c.v==="half"?"÷2":c.v==="x2"?"×2":(pos?"+":"−")+Math.abs(c.v),"#ffd23f","#fff",Math.abs(c.v)===10||c.v==="half"||c.v==="x2"?24:28);rib="MODIFICA";ribFill="#ffd23f";ribInk=NAVY}}
   else{const a=ACT[c.a];inner=a.bg;frame="#fff";top="#fff";
     body=`<text x="30" y="44" text-anchor="middle" font-family="Overpass,Arial Black,sans-serif" font-weight="900" font-size="22" fill="${a.k}" stroke="#fff" stroke-width="2" paint-order="stroke">${a.g}</text><text x="30" y="${a.l[1]?24:26}" text-anchor="middle" font-family="Overpass,Arial Black,sans-serif" font-weight="900" font-size="8.5" fill="${NAVY}">${a.l[0]}</text>${a.l[1]?`<text x="30" y="56" text-anchor="middle" font-family="Overpass,Arial Black,sans-serif" font-weight="900" font-size="8.5" fill="${NAVY}">${a.l[1]}</text>`:""}`;rib="ACCIÓN"}
   return `<svg viewBox="0 0 60 84" role="img" aria-label="${esc(cname(c))}"><rect x="1" y="1" width="58" height="82" rx="6" fill="${NAVY}"/><rect x="3.5" y="3.5" width="53" height="77" rx="4" fill="${inner}"/><rect x="6.5" y="6.5" width="47" height="71" rx="3" fill="none" stroke="${frame}" stroke-width="1.3"/><rect x="24" y="3.5" width="12" height="4" rx="1.5" fill="${top}"/><rect x="24" y="76.5" width="12" height="4" rx="1.5" fill="${top}"/>${body}<rect x="9" y="61" width="42" height="10" rx="2" fill="${ribFill}" stroke="${NAVY}" stroke-width="1"/><text x="30" y="68.6" text-anchor="middle" font-family="Overpass,Arial,sans-serif" font-weight="900" font-size="${rib.length>9?5.2:6.4}" fill="${ribInk}" letter-spacing=".3">${rib}</text></svg>`}
@@ -227,27 +235,46 @@ const SEEN=new WeakSet();
 const once=c=>{if(SEEN.has(c))return"";SEEN.add(c);return"new"};
 const chip=(c,cls="",attr="",tag="")=>`<span class="cd ${cls}" ${attr}>${tag?`<span class="tag">${esc(tag)}</span>`:""}${cardSVG(c)}</span>`;
 
-/* ---------- mazo (108 cartas) ---------- */
-function newDeck(){const d=[];
+/* ---------- mazos ---------- */
+// clásico: 94 cartas (0, uno 1, dos 2… doce 12; +2 a +10 y ×2; 3 Congelar, 3 ¡Flip Tres!, 3 Segunda oportunidad)
+// Liquid Death: el mismo mazo, el 1 es One Can Rules All, más Murder the Modifiers y 3 Kill a Card
+function newDeck(mode){mode=mode||(S&&S.mode)||"vengeance";
+  if(mode!=="vengeance"){const d=[{t:"n",v:0}];
+    for(let v=1;v<=12;v++)for(let i=0;i<v;i++)d.push(v===1&&mode==="liquid"?{t:"n",v:1,sp:"can"}:{t:"n",v});
+    [2,4,6,8,10,"x2"].forEach(v=>d.push({t:"m",v}));
+    ["three","freeze","chance"].forEach(a=>{for(let i=0;i<3;i++)d.push({t:"a",a})});
+    if(mode==="liquid"){d.push({t:"m",v:"murder"});for(let i=0;i<3;i++)d.push({t:"a",a:"kill"})}
+    return shuffle(d)}
+  const d=[];
   for(let v=1;v<=13;v++){const k=v===13?12:v===7?6:v;for(let i=0;i<k;i++)d.push({t:"n",v})}
   d.push({t:"n",v:0,sp:"zero"},{t:"n",v:7,sp:"unl"},{t:"n",v:13,sp:"luck"});
   [-2,-4,-6,-8,-10].forEach(v=>d.push({t:"m",v}));d.push({t:"m",v:"half"});
   Object.keys(ACT).forEach(a=>{d.push({t:"a",a},{t:"a",a})});
   return shuffle(d)}
 function shuffle(d){for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}return d}
-function cname(c){return c.t==="n"?(c.sp==="zero"?"el Cero":c.sp==="unl"?"el 7 Desafortunado":c.sp==="luck"?"el 13 de la Suerte":`un ${c.v}`):c.t==="m"?(c.v==="half"?"el ÷2":`el ${c.v}`):ACT[c.a].n}
+function cname(c){return c.t==="n"?(c.sp==="zero"?"el Cero":c.sp==="unl"?"el 7 Desafortunado":c.sp==="luck"?"el 13 de la Suerte":c.sp==="can"?"el 1 (One Can Rules All)":`un ${c.v}`):c.t==="m"?(c.v==="half"?"el ÷2":c.v==="x2"?"el ×2":c.v==="murder"?"Murder the Modifiers":c.v>0?`el +${c.v}`:`el ${c.v}`):ACT[c.a].n}
+const MODEN={vengeance:"Flip 7 Vengeance",classic:"Flip 7 clásico",liquid:"Flip 7 Liquid Death"};
+const isVg=()=>!S||!S.mode||S.mode==="vengeance";
+const has=(p,a)=>p.cards.some(c=>c.t==="a"&&c.a===a);
+const hasMurder=p=>p.cards.some(c=>c.t==="m"&&c.v==="murder");
 
 /* ---------- estado ---------- */
 let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-let R=null,UI={pick:null,ask:null,rev:null,turn:null,hot:null},running=false,cfg={bots:4,name:"",target:200};
+const save=()=>{if(SIM)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let R=null,UI={pick:null,ask:null,rev:null,turn:null,hot:null},running=false,cfg={bots:4,name:"",target:200,mode:"vengeance"};
 const P=i=>S.players[i];
 const nums=p=>p.cards.filter(c=>c.t==="n");
 const alive=()=>S.players.filter(p=>!p.busted);
 const active=p=>!p.busted&&!p.stayed;
 const isMe=p=>!!p.me;
 const NM=p=>p.me?"Vos":p.name;
-function roundScore(p){if(p.busted)return 0;const ns=nums(p);
+function roundScore(p){const ns=nums(p);
+  if(p.busted)return R&&R.can&&R.can.p===p?-ns.reduce((a,c)=>a+c.v,0):0;
+  if(R&&R.can&&R.can.ok&&R.can.p!==p)return 0;
+  if(!isVg()){let s=ns.reduce((a,c)=>a+c.v,0);const ms=p.cards.filter(c=>c.t==="m");
+    if(ms.some(c=>c.v==="murder"))s+=ms.length;
+    else{if(ms.some(c=>c.v==="x2"))s*=2;s+=ms.filter(c=>c.v!=="x2").reduce((a,c)=>a+c.v,0)}
+    if(p.flip7)s+=15;return s}
   if(ns.some(c=>c.sp==="zero")&&!p.flip7)return 0;
   let s=ns.reduce((a,c)=>a+c.v,0);
   if(p.cards.some(c=>c.t==="m"&&c.v==="half"))s=Math.floor(s/2);
@@ -255,11 +282,11 @@ function roundScore(p){if(p.busted)return 0;const ns=nums(p);
   s=Math.max(0,s);if(p.flip7)s+=15;return s}
 function draw(){if(!R.deck.length){if(!R.discard.length)return null;R.deck=shuffle(R.discard);R.discard=[];log(null,"Se acabó el mazo: se mezclan los descartes.")}return R.deck.pop()}
 // registro: quién hizo qué
-function log(p,t){t=t.charAt(0).toUpperCase()+t.slice(1);R.feed.unshift({c:p?p.color:"#999",t});if(R.feed.length>30)R.feed.pop()}
+function log(p,t){if(SIM)return;t=t.charAt(0).toUpperCase()+t.slice(1);R.feed.unshift({c:p?p.color:"#999",t});if(R.feed.length>30)R.feed.pop()}
 const V=(p,el,vos)=>p.me?vos:`${p.name} ${el}`;
 const A=(p,q)=>q===p?(p.me?"vos mismo":"sí mismo"):q.me?"vos":q.name;
 // muestra la carta grande con quién la recibe
-async function reveal(c,to,cap,sub,ms=950,atk=null){UI.rev={c,to:to.idx,cap,sub,col:to.color,atk};UI.hot=to.idx;render();await sleep(atk?ms*1.6:ms);UI.rev=null;render()}
+async function reveal(c,to,cap,sub,ms=950,atk=null){if(SIM)return;UI.rev={c,to:to.idx,cap,sub,col:to.color,atk};UI.hot=to.idx;render();await sleep(atk?ms*1.6:ms);UI.rev=null;render()}
 // cuando la máquina te tira un poder: queda marcado en tu zona y en la carta
 function atk(p,t,c,txt,card){if(!t||!t.me||p.me)return null;
   R.hits.unshift({col:p.color,t:txt});if(R.hits.length>3)R.hits.pop();
@@ -273,10 +300,28 @@ function addNumber(p,c,from){
   if(c.sp==="unl"){const gone=p.cards.filter(x=>x.t==="n"||x.t==="m");R.discard.push(...gone);p.cards=p.cards.filter(x=>!(x.t==="n"||x.t==="m"));p.cards.push(c);log(p,V(p,"recibe el 7 Desafortunado: descarta todo y se queda con el 7.","recibís el 7 Desafortunado: descartás todo y te quedás con el 7."));return}
   const ns=nums(p),same=ns.filter(x=>x.v===c.v);
   if(same.length){const ok13=c.v===13&&same.length===1&&(same[0].sp==="luck"||c.sp==="luck");
+    if(!ok13&&!isVg()){const sv=p.cards.find(x=>x.t==="a"&&x.a==="chance")||p.cards.find(x=>x.t==="a"&&x.a==="kill");
+      if(sv){p.cards.splice(p.cards.indexOf(sv),1);R.discard.push(sv,c);p.last=null;
+        log(p,sv.a==="chance"?V(p,`saca ${cname(c)} repetido, pero usa la Segunda oportunidad: se descartan las dos.`,`sacás ${cname(c)} repetido, pero usás la Segunda oportunidad: se descartan las dos.`):V(p,`saca ${cname(c)} repetido y lo elimina con Kill a Card.`,`sacás ${cname(c)} repetido y lo eliminás con Kill a Card.`));return}}
     if(!ok13){p.cards.push(c);p.busted=true;p.stayed=false;log(p,V(p,`saca ${cname(c)} repetido: ¡se pasó!`,`sacás ${cname(c)} repetido: ¡te pasaste!`));return}}
-  p.cards.push(c);
+  p.cards.push(c);if(c.sp==="can")p.canDraw=true;
   if(nums(p).length>=7){p.flip7=true;R.over=true;log(p,p.me?"¡Hiciste FLIP 7! Termina la ronda (+15).":`¡${p.name} hizo FLIP 7! Termina la ronda (+15).`)}
 }
+function giveMod(p,c){
+  if(c.v==="murder"){p.cards.push(c);p.last={c,from:null};let k=0;
+    for(const q of S.players){if(q.busted)continue;for(const x of q.cards.filter(x=>x.t==="m"&&x!==c)){q.cards.splice(q.cards.indexOf(x),1);x.cap=true;p.cards.push(x);k++}}
+    R.murder=p;log(p,V(p,`saca Murder the Modifiers${k?` y se queda con ${k} modificadora${k>1?"s":""} de la mesa`:""}: cada una le vale +1.`,`sacás Murder the Modifiers${k?` y te quedás con ${k} modificadora${k>1?"s":""} de la mesa`:""}: cada una te vale +1.`));return}
+  c.cap=false;
+  if(S.mode==="liquid"&&R.murder&&!R.murder.busted){const m=R.murder;c.cap=true;m.cards.push(c);m.last={c,from:m!==p?NM(p):null};log(p,`${cname(c)} va a la Murder de ${NM(m)} (+1).`);return}
+  p.cards.push(c);p.last={c,from:null};log(p,V(p,`se queda con ${cname(c)}.`,`te quedás con ${cname(c)}.`))}
+// el 1 (One Can Rules All): una carta más y termina la ronda
+async function finishCan(p){p.canDraw=false;
+  if(!p.busted&&!R.over){const d=draw();
+    if(d){await reveal(d,p,p.me?"El 1: tu carta extra":`El 1 de ${p.name}: carta extra`,"después de esta carta termina la ronda",1150);
+      if(d.t==="n")addNumber(p,d,null);else if(d.t==="m")giveMod(p,d);else{R.discard.push(d);log(p,`${cname(d)} se descarta sin efecto (por el 1).`)}}}
+  p.canDraw=false;R.can={p,ok:!p.busted};R.over=true;
+  log(p,R.can.ok?V(p,"no se pasó con el 1: ¡esta ronda solo suma él!","no te pasaste con el 1: ¡esta ronda solo sumás vos!"):V(p,`se pasó con el 1: se le restan ${-roundScore(p)} puntos.`,`te pasaste con el 1: se te restan ${-roundScore(p)} puntos.`));
+  render();await sleep(700)}
 function giveTo(p,c,from){if(c.t==="n")addNumber(p,c,from);else{p.cards.push(c);p.last={c,from:from&&from!==p?NM(from):null}}}
 
 /* ---------- elecciones ---------- */
@@ -291,14 +336,78 @@ function chooseCard(chooser,prompt,cands,botFn){
 /* ---------- bots ---------- */
 function bustRisk(p){if(!R.deck.length)return .3;const ns=nums(p),vals=ns.map(c=>c.v),has13=ns.filter(c=>c.v===13),luck=has13.some(c=>c.sp==="luck");
   let b=0;for(const c of R.deck){if(c.t!=="n"||c.sp==="unl")continue;if(vals.includes(c.v)){if(c.v===13&&has13.length===1&&(luck||c.sp==="luck"))continue;b++}}
-  return b/R.deck.length}
+  const r=b/R.deck.length;return!isVg()&&(has(p,"chance")||has(p,"kill"))?r*.15:r}
 const threat=q=>q.total+roundScore(q);
+/* Valor esperado de pedir una carta más: qué gano en promedio contra lo que pierdo si me paso. */
+function hitEV(p){if(!R||!R.deck.length)return -1;const ns=nums(p),vals=ns.map(c=>c.v),n=ns.length,sc=Math.max(0,roundScore(p));
+  const saved=!isVg()&&(has(p,"chance")||has(p,"kill"));
+  const mult=!isVg()&&!hasMurder(p)&&p.cards.some(c=>c.v==="x2")?2:1,zero=ns.some(c=>c.sp==="zero");
+  const luck=ns.some(c=>c.sp==="luck"),c13=ns.filter(c=>c.v===13).length;
+  const oth=S.players.filter(q=>q!==p).reduce((a,q)=>a+Math.max(0,roundScore(q)),0);
+  let ev=0;
+  for(const c of R.deck){
+    if(c.t==="m"){ev+=isVg()?1.5:(hasMurder(p)||(R.murder&&!R.murder.busted)?1:c.v==="x2"?sc*.5:c.v==="murder"?3:c.v);continue}
+    if(c.t==="a"){ev+=c.a==="chance"||c.a==="kill"?3:c.a==="freeze"?1:-.5;continue}
+    if(c.sp==="unl"){ev+=7-sc;continue}
+    if(c.sp==="zero"){ev+=zero?0:-sc*.6;continue}
+    const dup=vals.includes(c.v)&&!(c.v===13&&c13===1&&(luck||c.sp==="luck"));
+    if(dup){ev+=saved?-1.5:-sc;continue}
+    if(c.sp==="can"){ev+=oth*.45-sc*.5;continue}
+    ev+=(zero?0:c.v*mult)+(n>=6?15+sc*.0:0)}
+  return ev/R.deck.length}
+/* La máquina pide si el valor esperado supera su umbral (k). Atrasada se arriesga más (beh). */
+// la máquina anterior (umbral fijo de riesgo); queda para partidas guardadas viejas y para comparar
+function legacyHit(p){const ns=nums(p),r0=bustRisk(p),r=isVg()?r0:r0,sc=roundScore(p),best=Math.max(...S.players.filter(q=>q!==p).map(q=>q.total));
+  if(p.total+sc>=S.target&&p.total+sc>best+5)return false;if(ns.length===6&&r<.45)return true;if(sc<8&&r<.5)return true;return r<p.risk}
 function botHit(p){const ns=nums(p);if(ns.some(c=>c.sp==="zero"))return true;
-  const r=bustRisk(p),sc=roundScore(p),best=Math.max(...S.players.filter(q=>q!==p).map(q=>q.total));
-  if(p.total+sc>=S.target&&p.total+sc>best+5)return false;
-  if(ns.length===6&&r<.45)return true;
-  if(sc<8&&r<.5)return true;
-  return r<p.risk}
+  if(!R.deck.length&&!R.discard.length)return false;
+  if(p.k==null&&p.risk!=null)return legacyHit(p);
+  const sc=roundScore(p),others=S.players.filter(q=>q!==p),best=Math.max(...others.map(q=>q.total));
+  const k=p.k==null?-2.5:p.k,beh=p.beh==null?.5:p.beh;
+  if(p.total+sc>=S.target&&p.total+sc>Math.max(...others.map(q=>q.total+(q.stayed||q.busted?roundScore(q):roundScore(q)+4))))return false;
+  const rival=Math.max(...others.map(q=>q.stayed&&!q.busted?q.total+roundScore(q):0));
+  if(rival>=S.target&&p.total+sc<=rival)return true;
+  const behind=Math.max(0,best-p.total);
+  return hitEV(p)>k-beh*behind/25}
+function botFreeze(p,act){if(act.includes(p)&&!botHit(p))return p;const o=act.filter(q=>q!==p);if(!o.length)return p;
+  return o.reduce((a,b)=>{const f=q=>(1-bustRisk(q))*Math.max(0,22-roundScore(q))+threat(q)*.06;return f(b)>f(a)?b:a})}
+
+/* ---------- aprendizaje con partidas anteriores ---------- */
+// Punto de partida calculado con miles de partidas simuladas (máquina contra máquina).
+const BASE={vengeance:{k:-2.5,beh:.5},classic:{k:-2.5,beh:.5},liquid:{k:-2,beh:.5}};
+const LKEY="juego-flip7-aprende";
+let LRN={msg:""};
+function lload(){try{return JSON.parse(localStorage.getItem(LKEY))||{}}catch(e){return{}}}
+function lsave(L){try{localStorage.setItem(LKEY,JSON.stringify(L))}catch(e){}}
+const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
+// estilo aprendido: el punto de partida más lo que ganó en tus partidas (de la máquina y tuyo)
+function learned(mode){mode=mode||"vengeance";const b=BASE[mode]||BASE.vengeance,L=lload()[mode];
+  if(!L||!L.win||!L.win.length)return{k:b.k,beh:b.beh,n:L?L.games||0:0};
+  const w=L.win.slice(-30),W=4+w.length;
+  return{k:(b.k*4+w.reduce((a,x)=>a+x.k,0))/W,beh:(b.beh*4+w.reduce((a,x)=>a+x.beh,0))/W,n:L.games||0}}
+// cada rival tiene su forma de arriesgar alrededor del estilo aprendido
+function persona(pr){return{k:+(pr.k+gauss()*1.1).toFixed(2),beh:+Math.max(0,pr.beh+gauss()*.15).toFixed(2)}}
+// cómo jugás vos: se guarda el valor esperado de cada decisión tuya y si pediste
+function noteHuman(e,h){if(SIM||!S||typeof h!=="boolean")return;const L=lload(),m=S.mode||"vengeance",M=L[m]=L[m]||{games:0,win:[],dec:[]};
+  M.dec=M.dec||[];M.dec.push([+e.toFixed(2),h?1:0]);if(M.dec.length>400)M.dec=M.dec.slice(-400);lsave(L)}
+// tu umbral: el que mejor separa cuándo pediste y cuándo te plantaste
+function humanK(dec){if(!dec||dec.length<12)return null;let bk=0,be=1e9;
+  for(let k=-6;k<=6;k+=.25){let e=0;for(const[x,h]of dec)if((x>k)!==(h===1))e++;if(e<be){be=e;bk=k}}return bk}
+function learnFromGame(){const L=lload(),m=S.mode||"vengeance",M=L[m]=L[m]||{games:0,win:[],dec:[]};
+  M.games=(M.games||0)+1;const top=Math.max(...S.players.map(p=>p.total)),win=S.players.filter(p=>p.total===top);
+  const hk=humanK(M.dec);let who="";
+  for(const p of win){if(p.me){if(hk!=null){M.win.push({k:hk,beh:learned(m).beh});who="vos"}}else if(p.k!=null){M.win.push({k:p.k,beh:p.beh||0});who=p.name}}
+  if(M.win.length>60)M.win=M.win.slice(-60);lsave(L);
+  const pr=learned(m),st=pr.k<0?"más arriesgada":pr.k>1.5?"más prudente":"equilibrada";
+  LRN.msg=`La máquina aprendió de ${M.games} partida${M.games>1?"s":""} de ${MODEN[m]}${who?` (ganó ${who}: copia ese estilo)`:""}. Juega de forma ${st}.`}
+// simulación máquina contra máquina para calibrar (se usa desde la consola o las pruebas)
+window.__sim=async(mode,params,games,target=200)=>{SIM=true;const keep={S,R};const wins=params.map(()=>0);let rounds=0;
+  try{for(let g=0;g<games;g++){
+    S={mode,target,players:params.map((t,i)=>({name:"B"+i,total:0,k:t.k,beh:t.beh,color:"#000",cards:[]})),dealer:g%params.length,round:1,deck:newDeck(mode),discard:[],over:null};
+    let guard=0;while(!S.over&&guard++<300){await playRound();rounds++}
+    const top=Math.max(...S.players.map(p=>p.total)),w=S.players.filter(p=>p.total===top);w.forEach(p=>wins[S.players.indexOf(p)]+=1/w.length)}}
+  finally{S=keep.S;R=keep.R;SIM=false;running=false}
+  return{wins,rounds}};
 const others=(p,list)=>list.filter(q=>q!==p);
 function botTargetBad(p,list,score){const o=others(p,list);if(!o.length)return p;return o.reduce((a,b)=>score(b)>score(a)?b:a)}
 function cardValueFor(p,c){if(c.t==="m")return c.v==="half"?-roundScore(p)/2:c.v;
@@ -316,7 +425,10 @@ async function resolveCard(p,c,how){
     if(!p.busted&&!R.over&&c.sp!=="unl")log(p,V(p,`saca ${cname(c)}.`,`sacás ${cname(c)}.`));
     if(c.sp==="zero"&&!p.busted)log(p,V(p,"tiene el Cero: suma 0 salvo Flip 7 y debe seguir pidiendo.","tenés el Cero: sumás 0 salvo Flip 7 y tenés que seguir pidiendo."));
     if(c.sp==="luck"&&!p.busted)log(p,V(p,"tiene el 13 de la Suerte: puede tener otro 13.","tenés el 13 de la Suerte: podés tener otro 13."));
+    if(c.sp==="can"&&!p.busted)log(p,V(p,"saca el 1: da vuelta una carta más y termina la ronda.","sacás el 1: das vuelta una carta más y termina la ronda."));
+    if(p.canDraw)await finishCan(p);
     render();await sleep(250);return}
+  if(c.t==="m"&&!isVg()){await reveal(c,p,p.me?"Te salió":`${p.name} sacó`,c.v==="murder"?"se lleva todas las modificadoras":"modificadora");giveMod(p,c);render();await sleep(250);return}
   await reveal(c,p,p.me?"Te salió":`${p.name} sacó`,c.t==="m"?"elige a quién se la da":"elige a quién se la tira");
   if(c.t==="m"){const list=alive();
     const t=await choosePlayer(p,`Te salió ${cname(c)}: ¿a quién se la das?`,list,()=>{
@@ -326,24 +438,42 @@ async function resolveCard(p,c,how){
     log(p,t===p?V(p,`se queda con ${cname(c)}.`,`te quedás con ${cname(c)}.`):t.me?`${p.name} te da ${cname(c)}.`:V(p,`le da ${cname(c)} a ${t.name}.`,`le das ${cname(c)} a ${t.name}.`));
     const ak=atk(p,t,c,`${p.name} te dio ${cname(c)}`,c);
     await reveal(c,t,t===p?(p.me?"Te la quedás":`${p.name} se la queda`):`${NM(p)} → ${NM(t)}`,cname(c),800,ak);return}
-  await resolveAction(p,c);R.discard.push(c);render();
+  const kept=await resolveAction(p,c);if(!kept)R.discard.push(c);render();
 }
 async function resolveAction(p,c){const list=alive();
-  if(c.a==="one"||c.a==="four"){
+  if(c.a==="kill"){p.cards.push(c);p.last={c,from:null};log(p,V(p,"se guarda Kill a Card para usarla cuando quiera en esta ronda.","te guardás Kill a Card: la podés usar cuando quieras en esta ronda."));return true}
+  if(c.a==="chance"){
+    if(!has(p,"chance")){p.cards.push(c);p.last={c,from:null};log(p,V(p,"se guarda la Segunda oportunidad.","te guardás la Segunda oportunidad: te salva de pasarte una vez."));return true}
+    const l2=S.players.filter(q=>q!==p&&active(q)&&!has(q,"chance"));
+    if(!l2.length){log(p,"Ya tiene una Segunda oportunidad y nadie más puede recibirla: se descarta.");return false}
+    const t=await choosePlayer(p,"Ya tenés una Segunda oportunidad: ¿a quién se la das?",l2,()=>l2.reduce((a,b)=>threat(b)<threat(a)?b:a));
+    t.cards.push(c);t.last={c,from:NM(p)};log(p,V(p,`le da la Segunda oportunidad a ${A(p,t)}.`,`le das la Segunda oportunidad a ${A(p,t)}.`));
+    await reveal(c,t,`${NM(p)} → ${NM(t)}`,"Segunda oportunidad",800);return true}
+  if(c.a==="freeze"){const act=S.players.filter(active);
+    if(!act.length){log(p,"No hay a quién congelar: se descarta.");return false}
+    const t=await choosePlayer(p,"Congelar: ¿a quién congelás? Se planta con lo que tiene.",act,()=>botFreeze(p,act));
+    t.stayed=true;log(p,t===p?V(p,`se congela a sí mismo y se planta con ${roundScore(p)}.`,`te congelás y te plantás con ${roundScore(p)}.`):t.me?`${p.name} te congela: te plantás con ${roundScore(t)}.`:V(p,`congela a ${t.name} (se planta con ${roundScore(t)}).`,`congelás a ${t.name} (se planta con ${roundScore(t)}).`));
+    const ak=atk(p,t,c,`${p.name} te congeló`,null);
+    await reveal(c,t,`${NM(p)} → ${NM(t)}`,t.me?"quedás plantado":"queda plantado",1100,ak);return false}
+  if(c.a==="one"||c.a==="four"||c.a==="three"){
     const t=await choosePlayer(p,`${ACT[c.a].n}: ¿a quién se la tirás?`,list,()=>{
       const o=others(p,list);if(!o.length)return p;
       return o.reduce((a,b)=>{const f=q=>(bustRisk(q)+.12)*(roundScore(q)+6)+threat(q)*.05;return f(b)>f(a)?b:a})});
     log(p,t.me&&!p.me?`${p.name} te tira ${ACT[c.a].n}`:V(p,`le tira ${ACT[c.a].n} a ${A(p,t)}.`,`le tirás ${ACT[c.a].n} a ${A(p,t)}.`));
-    if(t.me&&!p.me)R.forced=`${p.name} te tiró ${ACT[c.a].n}: por regla tenés que tomar ${c.a==="one"?"1 carta y plantarte":"4 cartas"}, sin pedir.`;
+    const NF=c.a==="three"?3:4;
+    if(t.me&&!p.me)R.forced=`${p.name} te tiró ${ACT[c.a].n}: por regla tenés que tomar ${c.a==="one"?"1 carta y plantarte":NF+" cartas"}, sin pedir.`;
     const ak=atk(p,t,c,`${p.name} te tiró ${ACT[c.a].n}`,null);
-    await reveal(c,t,`${NM(p)} → ${NM(t)}`,c.a==="one"?(t.me?"tenés que tomar 1 carta y plantarte":"tiene que tomar 1 carta y plantarse"):(t.me?"tenés que tomar 4 cartas":"tiene que tomar 4 cartas"),1300,ak);
+    await reveal(c,t,`${NM(p)} → ${NM(t)}`,c.a==="one"?(t.me?"tenés que tomar 1 carta y plantarte":"tiene que tomar 1 carta y plantarse"):(t.me?`tenés que tomar ${NF} cartas`:`tiene que tomar ${NF} cartas`),1300,ak);
     if(c.a==="one"){const d=draw();if(d){if(ak)R.mark.set(d,"⚡ "+p.name);await resolveCard(t,d,`por ¡Una más! de ${NM(p)}`)}R.forced=null;if(!t.busted&&!R.over&&!t.stayed){t.stayed=true;log(t,V(t,"queda plantado.","quedás plantado."))}render();return}
     const pend=[];
-    for(let i=0;i<4;i++){if(R.over||t.busted)break;const d=draw();if(!d)break;if(ak)R.mark.set(d,"⚡ "+p.name);
-      if(d.t==="n"){await reveal(d,t,t.me?`Flip Cuatro: ${i+1} de 4`:`${t.name}: ${i+1} de 4`,`por ¡Flip Cuatro! de ${NM(p)}`);addNumber(t,d,null);if(!t.busted&&!R.over)log(t,V(t,`saca ${cname(d)} (Flip Cuatro ${i+1}/4).`,`sacás ${cname(d)} (Flip Cuatro ${i+1}/4).`))}
-      else{await reveal(d,t,`${NM(t)}: ${i+1} de 4`,"se resuelve al terminar las 4");pend.push(d)}
+    const FN=c.a==="three"?"Flip Tres":"Flip Cuatro";
+    for(let i=0;i<NF;i++){if(R.over||t.busted)break;const d=draw();if(!d)break;if(ak)R.mark.set(d,"⚡ "+p.name);
+      if(d.t==="n"){await reveal(d,t,t.me?`${FN}: ${i+1} de ${NF}`:`${t.name}: ${i+1} de ${NF}`,`por ¡${FN}! de ${NM(p)}`);addNumber(t,d,null);if(!t.busted&&!R.over)log(t,V(t,`saca ${cname(d)} (${FN} ${i+1}/${NF}).`,`sacás ${cname(d)} (${FN} ${i+1}/${NF}).`))}
+      else if(!isVg()&&(d.t==="m"||d.a==="chance"||d.a==="kill")){await resolveCard(t,d,`por ¡${FN}! de ${NM(p)}`)}
+      else{await reveal(d,t,`${NM(t)}: ${i+1} de ${NF}`,`se resuelve al terminar las ${NF}`);pend.push(d)}
       render()}
-    if(!t.busted&&!R.over){for(const d of pend){await resolveCard(t,d,"pendiente del Flip Cuatro")}}else R.discard.push(...pend);
+    if(t.canDraw){R.discard.push(...pend);await finishCan(t);R.forced=null;return}
+    if(!t.busted&&!R.over){for(const d of pend){await resolveCard(t,d,`pendiente del ${FN}`)}}else R.discard.push(...pend);
     R.forced=null;return}
   if(c.a==="steal"){const cands=[];others(p,list).forEach(q=>q.cards.forEach(x=>cands.push({p:q.idx,c:x})));
     if(!cands.length){log(p,"No hay cartas para robar: la acción se descarta.");return}
@@ -379,24 +509,48 @@ async function resolveAction(p,c){const list=alive();
     giveTo(Y,a.c,X);giveTo(X,b.c,Y);render();await sleep(300);return}
 }
 
+/* ---------- Kill a Card ---------- */
+function killCands(){const out=[];alive().forEach(q=>q.cards.forEach(x=>{if(!(x.t==="a"&&x.a==="kill")&&!x.cap)out.push({p:q.idx,c:x})}));return out}
+async function useKill(p,pk){const cands=killCands();if(!cands.length){log(p,"No hay cartas para eliminar.");return}
+  if(!pk)pk=await chooseCard(p,"Kill a Card: tocá la carta que querés eliminar",cands,null);
+  const q=P(pk.p),k=p.cards.find(x=>x.t==="a"&&x.a==="kill");p.cards.splice(p.cards.indexOf(k),1);R.discard.push(k);
+  const ak=atk(p,q,null,`${p.name} te eliminó ${cname(pk.c)} con Kill a Card`,null);
+  await reveal(pk.c,q,`${NM(p)}: Kill a Card`,`elimina ${cname(pk.c)} de ${A(p,q)}`,1100,ak);
+  q.cards.splice(q.cards.indexOf(pk.c),1);R.discard.push(pk.c);
+  if(pk.c.v==="murder"&&pk.c.t==="m"){const cap=q.cards.filter(x=>x.cap);q.cards=q.cards.filter(x=>!x.cap);R.discard.push(...cap);R.murder=null}
+  log(p,q.me&&!p.me?`${p.name} te elimina ${cname(pk.c)} con Kill a Card.`:V(p,`elimina ${cname(pk.c)} de ${A(p,q)} con Kill a Card.`,`eliminás ${cname(pk.c)} de ${A(p,q)} con Kill a Card.`));render();await sleep(300)}
+function killValue(p,x){const q=P(x.p),c=x.c,i=q.cards.indexOf(c),b=roundScore(q);q.cards.splice(i,1);const a=roundScore(q);q.cards.splice(i,0,c);
+  if(q===p)return a-b;
+  let v=b-a;if(c.t==="n"&&nums(q).length===6&&active(q))v+=12;if(c.t==="a"&&c.a==="chance"&&active(q))v+=5;if(c.t==="m"&&c.v==="murder")v+=2;
+  return v*(1+Math.max(0,threat(q)-p.total)/S.target)}
+function botKillPick(p,last){let best=null,bv=0;for(const x of killCands()){const v=killValue(p,x);if(v>bv){bv=v;best=x}}return bv>=(last?2:11)?best:null}
+async function decide(p){
+  if(isMe(p)){const e=hitEV(p);let h=await askHit(p);
+    while(h==="kill"){await useKill(p,null);if(R.over||p.busted)return null;h=await askHit(p)}
+    noteHuman(e,h);return h}
+  await sleep(450);let h=botHit(p);
+  if(!isVg()&&has(p,"kill")){const pk=botKillPick(p,!h||!S.players.some(q=>q!==p&&active(q)));if(pk){await useKill(p,pk);if(R.over||p.busted)return null;h=botHit(p)}}
+  return h}
+
 /* ---------- ronda ---------- */
-function askHit(p){return new Promise(res=>{UI.ask={res,zero:nums(p).some(c=>c.sp==="zero")};render()})}
+function askHit(p){return new Promise(res=>{UI.ask={res,zero:nums(p).some(c=>c.sp==="zero"),kill:has(p,"kill")};render()})}
 async function playRound(){
   running=true;SKIP=false;const n=S.players.length;
   S.players.forEach((p,i)=>{p.idx=i;p.cards=[];p.busted=false;p.stayed=false;p.flip7=false;p.last=null});
-  R={deck:S.deck.slice(),discard:S.discard.slice(),over:false,feed:[],hits:[],mark:new Map()};UI.atk=0;
+  S.players.forEach(p=>{p.canDraw=false});
+  R={deck:S.deck.slice(),discard:S.discard.slice(),over:false,feed:[],hits:[],mark:new Map(),murder:null,can:null};UI.atk=0;
   const order=[...Array(n).keys()].map(k=>(S.dealer+1+k)%n);
   log(P(S.dealer),`Ronda ${S.round}: reparte ${NM(P(S.dealer))}, una carta a cada uno.`);render();await sleep(700);
   R.phase="deal";
   for(const i of order){if(R.over)break;const p=P(i);if(p.busted||p.stayed)continue;UI.turn=i;
-    if(p.cards.length){render();let hit;if(isMe(p)){hit=await askHit(p)}else{await sleep(450);hit=botHit(p)}
+    if(p.cards.length){render();const hit=await decide(p);if(hit===null){render();continue}
       if(!hit){p.stayed=true;log(p,V(p,`se planta en el reparto con ${roundScore(p)}.`,`te plantás en el reparto con ${roundScore(p)}.`));render();continue}}
     const c=draw();if(!c)break;await resolveCard(p,c,"reparto inicial")}
   R.phase="turns";
   if(!R.over)log(null,"Ahora, por turno: cada uno pide una carta o se planta.");
   while(!R.over&&S.players.some(active)){
     for(const i of order){if(R.over)break;const p=P(i);if(!active(p))continue;UI.turn=i;UI.hot=i;render();
-      let hit;if(isMe(p)){hit=await askHit(p)}else{await sleep(450);hit=botHit(p)}
+      const hit=await decide(p);if(hit===null){render();continue}
       if(hit){const c=draw();if(!c){p.stayed=true;continue}await resolveCard(p,c,p.me?"pediste":"pidió carta")}
       else{p.stayed=true;log(p,V(p,`se planta con ${roundScore(p)}.`,`te plantás con ${roundScore(p)}.`))}
       render();await sleep(250)}}
@@ -407,50 +561,63 @@ async function playRound(){
   const top=Math.max(...S.players.map(p=>p.total));
   if(top>=S.target)S.over=S.players.filter(p=>p.total===top).map(p=>NM(p));
   S.players.forEach(p=>{p.cards=[];p.last=null});
+  if(S.over&&!SIM)learnFromGame();
   save();running=false;render();showSummary(res);
 }
-function showSummary(res){
+function showSummary(res){if(SIM)return;
   const order=S.players.map((p,i)=>i).sort((a,b)=>S.players[b].total-S.players[a].total);
   $("#sh").innerHTML=`<h2 id="shT">${S.over?(S.over.length>1?"¡Empate!":S.over[0]==="Vos"?"¡Ganaste!":`¡Ganó ${esc(S.over[0])}!`):`Fin de la ronda ${S.round-1}`}</h2>
-  <table><thead><tr><th>Jugador</th><th>Ronda</th><th>Total</th></tr></thead><tbody>${order.map(i=>{const p=S.players[i],r=res[i];return`<tr><td><span class="dot" style="--c:${p.color};display:inline-block;margin-right:6px"></span>${esc(NM(p))}</td><td class="${r.f7?"f7":""}">${r.b?"se pasó":(r.f7?"Flip 7 · ":"")+"+"+r.pts}</td><td><b>${p.total}</b></td></tr>`}).join("")}</tbody></table>
+  <table><thead><tr><th>Jugador</th><th>Ronda</th><th>Total</th></tr></thead><tbody>${order.map(i=>{const p=S.players[i],r=res[i];return`<tr><td><span class="dot" style="--c:${p.color};display:inline-block;margin-right:6px"></span>${esc(NM(p))}</td><td class="${r.f7?"f7":""}">${r.b?(r.pts<0?`se pasó con el 1 · ${r.pts}`:"se pasó"):R&&R.can&&R.can.ok&&R.can.p!==p?"0 (por el 1)":(r.f7?"Flip 7 · ":"")+"+"+r.pts}</td><td><b>${p.total}</b></td></tr>`}).join("")}</tbody></table>
+  ${R&&R.can?`<p class="muted" style="margin:8px 0 0">${R.can.ok?`${esc(NM(R.can.p))} sacó el 1 y no se pasó: esa ronda solo sumó ${R.can.p.me?"vos":"él"}.`:`${esc(NM(R.can.p))} se pasó con el 1 y restó sus cartas.`}</p>`:""}
+  ${S.over&&LRN.msg?`<p class="muted" style="margin:8px 0 0">🧠 ${esc(LRN.msg)}</p>`:""}
   <div class="shb"><button class="bigb" id="ok">${S.over?"Jugar otra":"Siguiente ronda"}</button></div>`;
-  $("#ok").onclick=()=>{$("#sheet").classList.remove("on");if(S.over){S={...S,players:S.players.map(p=>({...p,total:0})),round:1,over:null,deck:newDeck(),discard:[]};save()}playRound()};
+  $("#ok").onclick=()=>{$("#sheet").classList.remove("on");if(S.over){const pr=learned(S.mode);S={...S,players:S.players.map(p=>({...p,total:0,...(p.me?{}:persona(pr))})),round:1,over:null,deck:newDeck(S.mode),discard:[]};save()}playRound()};
   $("#sheet").classList.add("on");
   if(SKIPPED&&Date.now()-SKIPPED<1500){const ok=$("#ok");ok.disabled=true;ok.style.opacity=".5";setTimeout(()=>{ok.disabled=false;ok.style.opacity=""},700)}SKIPPED=0}
 
 /* ---------- pantalla ---------- */
 function setup(){
   const ex=(arr)=>`<span class="cds">${arr.map(c=>chip(c)).join("")}</span>`;
-  $("#app").innerHTML=`<div class="setup"><h2>Flip 7 Vengeance</h2><p class="muted" style="margin:0">Vos contra la máquina, con el mazo de 108 cartas y todas las acciones.</p>
+  const md=cfg.mode||"vengeance",pr=learned(md);
+  const DESC={vengeance:"Mazo de 108 cartas: Cero, 7 Desafortunado, 13 de la Suerte, restas y ÷2 que se regalan, y acciones para atacar.",classic:"El original: 94 cartas, números del 0 al 12, sumas y ×2, Congelar, ¡Flip Tres! y Segunda oportunidad.",liquid:"El clásico con el 1 que termina la ronda (One Can Rules All), Murder the Modifiers y Kill a Card."};
+  $("#app").innerHTML=`<div class="setup"><h2>${MODEN[md]}</h2><p class="muted" style="margin:0">Vos contra la máquina. ${DESC[md]}</p>
+  <span class="lbl">¿Qué Flip 7?</span><div class="seg" style="grid-template-columns:1fr 1fr 1fr">${[["vengeance","Vengeance"],["classic","Clásico"],["liquid","Liquid Death"]].map(([k,l])=>`<button data-md="${k}" class="${md===k?"on":""}">${l}</button>`).join("")}</div>
   <label class="lbl" for="nm">Tu nombre</label><input class="inp" id="nm" maxlength="12" placeholder="Vos" value="${esc(cfg.name)}">
   <span class="lbl">¿Cuántos rivales?</span><div class="nb">${[1,2,3,4,5,6,7,8].map(k=>`<button data-b="${k}" class="${cfg.bots===k?"on":""}">${k}</button>`).join("")}</div>
   <span class="lbl">¿A cuántos puntos?</span><div class="seg" style="grid-template-columns:1fr 1fr 1fr"><button data-t="200" class="${!cfg.custom&&cfg.target===200?"on":""}">200 (oficial)</button><button data-t="100" class="${!cfg.custom&&cfg.target===100?"on":""}">100 (rápida)</button><button data-t="custom" class="${cfg.custom?"on":""}">Otro</button></div>${cfg.custom?`<input class="inp" id="tg" type="number" inputmode="numeric" min="10" max="2000" step="10" placeholder="Ej: 150" value="${cfg.target}" style="margin-top:8px" aria-label="Puntos para ganar">`:""}
   <button class="bigb" id="go">Repartir</button>
+  <div class="learn">🧠 ${pr.n?`La máquina ya aprendió de <b>${pr.n}</b> partida${pr.n>1?"s":""} de este Flip 7: copia el estilo de quien gana, incluido el tuyo.`:"La máquina arranca calibrada con miles de partidas simuladas y aprende de cada partida que juegues: copia el estilo de quien gana, incluido el tuyo."}${pr.n?`<br><button id="bForget">Borrar lo aprendido</button>`:""}</div>
   <div class="rules"><b>Cómo se juega:</b> se reparte una carta a cada uno y después, por turno, cada jugador pide <b>una</b> carta o se planta. Si sale un número que ya tenés, te pasás y no sumás. Con 7 números distintos hacés Flip 7: termina la ronda y sumás 15 extra.
-  <div class="legend">${ex([{t:"n",v:13},{t:"n",v:7},{t:"n",v:4}])}<span>Números del 1 al 13: hay tantas copias como su valor.</span></div>
+  ${md==="vengeance"?`<div class="legend">${ex([{t:"n",v:13},{t:"n",v:7},{t:"n",v:4}])}<span>Números del 1 al 13: hay tantas copias como su valor.</span></div>
   <div class="legend">${ex([{t:"n",v:0,sp:"zero"},{t:"n",v:7,sp:"unl"},{t:"n",v:13,sp:"luck"}])}<span>Cero (sumás 0 salvo Flip 7 y seguís pidiendo), 7 Desafortunado (descartás todo) y 13 de la Suerte (podés tener otro 13).</span></div>
   <div class="legend">${ex([{t:"m",v:-4},{t:"m",v:"half"}])}<span>Modificadoras: se las das a quien quieras.</span></div>
-  <div class="legend">${ex([{t:"a",a:"one"},{t:"a",a:"four"},{t:"a",a:"steal"}])}<span>Acciones: ¡Una más!, ¡Flip Cuatro!, Intercambiar, Robar y Descartar. Elegís a quién o qué carta.</span></div></div></div>`;
+  <div class="legend">${ex([{t:"a",a:"one"},{t:"a",a:"four"},{t:"a",a:"steal"}])}<span>Acciones: ¡Una más!, ¡Flip Cuatro!, Intercambiar, Robar y Descartar. Elegís a quién o qué carta.</span></div>`:
+  `<div class="legend">${ex([{t:"n",v:12},{t:"n",v:7},{t:"n",v:0}])}<span>Números del 0 al 12: hay tantas copias como su valor (y un solo 0).</span></div>
+  <div class="legend">${ex([{t:"m",v:4},{t:"m",v:10},{t:"m",v:"x2"}])}<span>Modificadoras: te las quedás. El ×2 duplica tus números; las sumas se agregan al final.</span></div>
+  <div class="legend">${ex([{t:"a",a:"freeze"},{t:"a",a:"three"},{t:"a",a:"chance"}])}<span>Congelar (planta a quien elijas), ¡Flip Tres! (le hacés tomar 3 cartas) y Segunda oportunidad (te salva de pasarte una vez).</span></div>`}
+  ${md==="liquid"?`<div class="legend">${ex([{t:"n",v:1,sp:"can"},{t:"m",v:"murder"},{t:"a",a:"kill"}])}<span>El 1: das vuelta una más y termina la ronda; si no te pasás solo sumás vos, si te pasás restás tus cartas. Murder: se lleva todas las modificadoras y cada una vale +1. Kill a Card: eliminás la carta que quieras (también te salva de pasarte).</span></div>`:""}</div></div>`;
   $("#nm").oninput=e=>cfg.name=e.target.value;
+  document.querySelectorAll("[data-md]").forEach(b=>b.onclick=()=>{cfg.mode=b.dataset.md;setup()});
+  const bf=$("#bForget");if(bf)bf.onclick=()=>{const L=lload();delete L[md];lsave(L);setup()};
   document.querySelectorAll("[data-b]").forEach(b=>b.onclick=()=>{cfg.bots=+b.dataset.b;setup()});
   document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{if(b.dataset.t==="custom"){cfg.custom=true}else{cfg.custom=false;cfg.target=+b.dataset.t}setup();const t=$("#tg");if(t){t.focus();t.select()}});
   const tg=$("#tg");if(tg)tg.oninput=e=>{const v=parseInt(e.target.value,10);if(v>0)cfg.target=v};
   $("#go").onclick=()=>{
     const pool=shuffle(NAMES.slice()),me={name:cfg.name.trim()||"Vos",me:true,total:0};
-    const bots=pool.slice(0,cfg.bots).map(n=>({name:n,total:0,risk:.16+Math.random()*.24}));
+    const bots=pool.slice(0,cfg.bots).map(n=>({name:n,total:0,...persona(pr)}));
     const players=[me,...bots].map((p,i)=>({...p,color:PCOL[i%PCOL.length],cards:[]}));
     if(!(cfg.target>=1))cfg.target=200;cfg.target=Math.min(5000,Math.round(cfg.target));
-    S={players,target:cfg.target,dealer:Math.floor(Math.random()*players.length),round:1,deck:newDeck(),discard:[],over:null};save();playRound()};
+    S={mode:md,players,target:cfg.target,dealer:Math.floor(Math.random()*players.length),round:1,deck:newDeck(md),discard:[],over:null};save();playRound()};
 }
 function rowHTML(p,big){
   const pk=UI.pick,pickP=pk&&pk.kind==="player"&&pk.list.includes(p.idx);
   const cards=p.cards.map((c,k)=>{const isPick=pk&&pk.kind==="card"&&pk.cands.some(x=>x.p===p.idx&&x.c===c);const isLast=p.last&&p.last.c===c;
     const mk=R&&R.mark&&R.mark.get(c);
-    return chip(c,(p.busted?"down ":"")+(isPick?"pick ":"")+(mk?"hitc ":"")+(isLast?once(c):(SEEN.add(c),"")),`data-c="${p.idx}:${k}"`,mk||(isLast&&p.last.from?`de ${p.last.from}`:""))}).join("");
+    return chip(c,(p.busted?"down ":"")+(isPick?"pick ":"")+(mk?"hitc ":"")+(isLast?once(c):(SEEN.add(c),"")),`data-c="${p.idx}:${k}"`,mk||(c.cap?"Murder +1":isLast&&p.last.from?`de ${p.last.from}`:""))}).join("");
   const st=p.busted?`<span class="st b">se pasó</span>`:p.flip7?`<span class="st f7">Flip 7</span>`:p.stayed?`<span class="st stay">plantado</span>`:UI.turn===p.idx?`<span class="st on">${p.me?"tu turno":"juega"}</span>`:`<span class="st">activo</span>`;
   const cls=big?"":`pl${UI.turn===p.idx?" turn":UI.hot===p.idx?" hot":""}${p.busted?" bust":""}${pickP?" pickp":""}`;
   return`<div class="${cls}" data-p="${p.idx}" style="--c:${p.color}">
-   <div class="ph"><span class="av">${esc(p.name[0])}</span><span class="nm">${esc(p.me&&p.name!=="Vos"?p.name+" (vos)":p.name)}${p.idx===S.dealer?` <span class="muted" style="font-size:12px">· reparte</span>`:""}</span>${st}<span class="pts">${p.busted?0:roundScore(p)} <small>total ${p.total}</small></span></div>
+   <div class="ph"><span class="av">${esc(p.name[0])}</span><span class="nm">${esc(p.me&&p.name!=="Vos"?p.name+" (vos)":p.name)}${p.idx===S.dealer?` <span class="muted" style="font-size:12px">· reparte</span>`:""}</span>${st}<span class="pts">${roundScore(p)} <small>total ${p.total}</small></span></div>
    <div class="row">${cards||`<span class="empty">sin cartas</span>`}</div></div>`}
 function seatHTML(p,k,n){
   const pk=UI.pick,pickP=pk&&pk.kind==="player"&&pk.list.includes(p.idx);
@@ -462,14 +629,14 @@ function seatHTML(p,k,n){
   const st=p.busted?`<span class="st b">se pasó</span>`:p.flip7?`<span class="st f7">Flip 7</span>`:p.stayed?`<span class="st stay">plantado</span>`:UI.turn===p.idx?`<span class="st on">juega</span>`:"";
   return`<div class="seat${UI.turn===p.idx?" turn":UI.hot===p.idx?" hot":""}${p.busted?" bust":""}${pickP?" pickp":""}" data-p="${p.idx}" style="left:clamp(calc(var(--sw) / 2 + 2px),${x.toFixed(1)}%,calc(100% - var(--sw) / 2 - 2px));top:${y.toFixed(1)}%;--c:${p.color};--sw:${sw}px;--cw:${cw}px;--ov:${ov.toFixed(1)}px">
    <div class="fan">${cards}</div>
-   <span class="nt"><span class="av">${esc(p.name[0])}</span><span class="n">${esc(p.name)}</span><b>${p.busted?0:roundScore(p)}</b></span>
+   <span class="nt"><span class="av">${esc(p.name[0])}</span><span class="n">${esc(p.name)}</span><b>${roundScore(p)}</b></span>
    <span class="tt">total ${p.total}${p.idx===S.dealer?" · reparte":""}</span>${st}</div>`}
-function render(){
+function render(){if(SIM)return;
   if(!S){setup();return}
   if(!R){$("#app").innerHTML="";return}
   const me=S.players.find(p=>p.me),bots=S.players.filter(p=>!p.me);
   const lead=Math.max(...S.players.map(p=>p.total)),leader=S.players.find(p=>p.total===lead);
-  let h=`<div class="bar"><h2>Ronda ${S.round}</h2>${R.phase==="deal"?`<span class="ph2">reparto</span>`:""}<span class="muted">a ${S.target} · mazo ${R.deck.length}<br>va ganando ${esc(NM(leader))} (${lead})</span><button class="spd${SPEED<1?" on":""}" id="bSpd">${SPEED<1?"Rápido ✓":"Rápido"}</button></div>`;
+  let h=`<div class="bar"><h2>Ronda ${S.round}</h2><span class="ph2" style="background:var(--card);color:var(--ink);border:1px solid var(--line)">${{vengeance:"Vengeance",classic:"Clásico",liquid:"Liquid Death"}[S.mode||"vengeance"]}</span>${R.phase==="deal"?`<span class="ph2">reparto</span>`:""}<span class="muted">a ${S.target} · mazo ${R.deck.length}<br>va ganando ${esc(NM(leader))} (${lead})</span><button class="spd${SPEED<1?" on":""}" id="bSpd">${SPEED<1?"Rápido ✓":"Rápido"}</button></div>`;
   h+=`<div class="feed" aria-live="polite">${R.feed.slice(0,1).map(f=>`<p><span class="dot" style="--c:${f.c}"></span><span class="f">${esc(f.t)}</span></p>`).join("")}</div>`;
   const dtop=R.discard.length?R.discard[R.discard.length-1]:null;
   h+=`<div class="mesa"><div class="felt"></div><div class="mid"><div class="pile"><div class="back">${R.deck.length}</div>${dtop?chip(dtop):""}</div><span>mazo · descarte</span></div>${bots.map((p,k)=>seatHTML(p,k,bots.length)).join("")}</div>`;
@@ -478,7 +645,7 @@ function render(){
   h+=`<section class="me${pk&&pk.kind==="player"&&pk.list.includes(me.idx)?" pickp":""}${flash?" hitme":""}" data-p="${me.idx}" style="--c:${me.color}">${R.hits.length?`<div class="hits">${R.hits.slice(0,2).map((x,i)=>`<p${i?"":" class=new"} style="--c:${x.col}">⚡ ${esc(x.t)}</p>`).join("")}</div>`:""}${rowHTML(me,true)}`;
   if(pk){h+=`<div class="prompt">${esc(pk.prompt)}</div>`;
     if(pk.kind==="player")h+=`<div class="ptarget">${pk.list.map(i=>`<button data-tp="${i}" style="--c:${P(i).color}">${i===me.idx?"A mí":esc(P(i).name)}</button>`).join("")}</div>`}
-  else if(UI.ask)h+=`${R.phase==="deal"?`<p class="prompt">Ya tenés cartas antes del reparto: ¿querés tu carta o te plantás?</p>`:""}<div class="btns"><button class="hit" id="bHit">Pedir</button><button class="stay" id="bStay" ${UI.ask.zero?"disabled":""}>Plantarse</button></div>${UI.ask.zero?`<p class="wait">Con el Cero tenés que seguir pidiendo.</p>`:""}`;
+  else if(UI.ask)h+=`${R.phase==="deal"?`<p class="prompt">Ya tenés cartas antes del reparto: ¿querés tu carta o te plantás?</p>`:""}<div class="btns"><button class="hit" id="bHit">Pedir</button><button class="stay" id="bStay" ${UI.ask.zero?"disabled":""}>Plantarse</button></div>${UI.ask.zero?`<p class="wait">Con el Cero tenés que seguir pidiendo.</p>`:""}${UI.ask.kill?`<button class="killb" id="bKill">Usar Kill a Card ✝</button>`:""}`;
   else if(R.forced&&!meOut())h+=`<p class="prompt">${esc(R.forced)}</p>`;
   else if(meOut())h+=`${R.forced?`<p class="prompt">${esc(R.forced)}</p>`:`<p class="wait">${me.busted?"Te pasaste":"Estás plantado"}: la máquina juega rápido.</p>`}<button id="bSkip" style="display:block;width:100%;min-height:52px;margin-top:8px;border:0;border-radius:14px;background:#2d388f;color:#fef7da;font:900 18px Overpass,Roboto,sans-serif;border-bottom:4px solid #f06252;cursor:pointer" ${SKIP?"disabled":""}>${SKIP?"Saltando…":"Omitir y ver el resultado ⏭"}</button>`;
   else h+=`<p class="wait">${R.phase==="deal"?"Reparto: una carta para cada uno. Después te va a preguntar si pedís o te plantás.":me.busted?"Te pasaste: esperá a la próxima ronda.":me.stayed?"Estás plantado: ya no te van a preguntar en esta ronda.":UI.turn!=null?`Juega ${esc(NM(P(UI.turn)))}… después te toca decidir.`:""}</p>`;
@@ -491,6 +658,7 @@ function render(){
   $("#bSpd").onclick=()=>{SPEED=SPEED<1?1:.45;try{localStorage.setItem("juego-flip7-speed",SPEED)}catch(e){}render()};
   const bk=$("#bSkip");if(bk)bk.onclick=skipNow;
   const bh=$("#bHit");if(bh)bh.onclick=()=>{if(!UI.ask)return;const r=UI.ask.res;UI.ask=null;r(true)};
+  const bkl=$("#bKill");if(bkl)bkl.onclick=()=>{if(!UI.ask)return;const r=UI.ask.res;UI.ask=null;r("kill")};
   const bs=$("#bStay");if(bs)bs.onclick=()=>{if(!UI.ask||UI.ask.zero)return;const r=UI.ask.res;UI.ask=null;r(false)};
   document.querySelectorAll("[data-tp]").forEach(b=>b.onclick=()=>{const p=UI.pick;if(!p)return;UI.pick=null;p.res(+b.dataset.tp)});
   document.querySelectorAll(".pl.pickp,.me.pickp,.seat.pickp").forEach(el=>el.onclick=e=>{if(e.target.closest("[data-tp]"))return;const p=UI.pick;if(!p)return;UI.pick=null;p.res(+el.dataset.p)});
@@ -501,7 +669,7 @@ function render(){
 function sheet(t,p,yes,f){$("#sh").innerHTML=`<h2 id="shT">${t}</h2><p class="muted">${p}</p><div class="shb"><button class="ghost" id="cx">Cancelar</button><button class="bigb" id="ok">${yes}</button></div>`;
   $("#cx").onclick=()=>$("#sheet").classList.remove("on");$("#ok").onclick=()=>{$("#sheet").classList.remove("on");f()};$("#sheet").classList.add("on")}
 const started=()=>S&&!S.over&&(S.round>1||running);
-$("#bNew").onclick=()=>{const go=()=>{if(S){cfg.bots=S.players.length-1;cfg.target=S.target;cfg.name=(S.players.find(p=>p.me)||{}).name||""}S=null;R=null;save();location.reload()};if(started())sheet("¿Nueva partida?","Se pierde el puntaje de esta partida.","Empezar de nuevo",go);else go()};
+$("#bNew").onclick=()=>{const go=()=>{if(S){cfg.bots=S.players.length-1;cfg.target=S.target;cfg.mode=S.mode||"vengeance";cfg.name=(S.players.find(p=>p.me)||{}).name||""}S=null;R=null;save();location.reload()};if(started())sheet("¿Nueva partida?","Se pierde el puntaje de esta partida.","Empezar de nuevo",go);else go()};
 $("#bHome").onclick=e=>{if(!started())return;e.preventDefault();sheet("¿Volver a Juegos?","El puntaje queda guardado hasta la última ronda terminada. La ronda en curso se vuelve a jugar.","Volver",()=>location.href="juegos.html")};
 $("#sheet").addEventListener("click",e=>{if(e.target.id==="sheet"&&!running)$("#sheet").classList.remove("on")});
 window.__f={get S(){return S},get R(){return R},UI,set speed(v){SPEED=v}};
