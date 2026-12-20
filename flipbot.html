@@ -236,6 +236,7 @@ const once=c=>{if(SEEN.has(c))return"";SEEN.add(c);return"new"};
 const chip=(c,cls="",attr="",tag="")=>`<span class="cd ${cls}" ${attr}>${tag?`<span class="tag">${esc(tag)}</span>`:""}${cardSVG(c)}</span>`;
 
 /* ---------- mazos ---------- */
+// Vengeance: 108 cartas (1 a 13, Cero, 7 Desafortunado, 13 de la Suerte, −2 a −10, ÷2 y 2 de cada acción: ¡Una más!, ¡Flip Cuatro!, Intercambiar, Robar, Descartar)
 // clásico: 94 cartas (0, uno 1, dos 2… doce 12; +2 a +10 y ×2; 3 Congelar, 3 ¡Flip Tres!, 3 Segunda oportunidad)
 // Liquid Death: el mismo mazo, el 1 es One Can Rules All, más Murder the Modifiers y 3 Kill a Card
 function newDeck(mode){mode=mode||(S&&S.mode)||"vengeance";
@@ -249,8 +250,10 @@ function newDeck(mode){mode=mode||(S&&S.mode)||"vengeance";
   for(let v=1;v<=13;v++){const k=v===13?12:v===7?6:v;for(let i=0;i<k;i++)d.push({t:"n",v})}
   d.push({t:"n",v:0,sp:"zero"},{t:"n",v:7,sp:"unl"},{t:"n",v:13,sp:"luck"});
   [-2,-4,-6,-8,-10].forEach(v=>d.push({t:"m",v}));d.push({t:"m",v:"half"});
-  Object.keys(ACT).forEach(a=>{d.push({t:"a",a},{t:"a",a})});
+  VACT.forEach(a=>{d.push({t:"a",a},{t:"a",a})});
   return shuffle(d)}
+// acciones de Vengeance (2 de cada una): las del clásico y Liquid Death no van en este mazo
+const VACT=["one","four","swap","steal","discard"];
 function shuffle(d){for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}return d}
 function cname(c){return c.t==="n"?(c.sp==="zero"?"el Cero":c.sp==="unl"?"el 7 Desafortunado":c.sp==="luck"?"el 13 de la Suerte":c.sp==="can"?"el 1 (One Can Rules All)":`un ${c.v}`):c.t==="m"?(c.v==="half"?"el ÷2":c.v==="x2"?"el ×2":c.v==="murder"?"Murder the Modifiers":c.v>0?`el +${c.v}`:`el ${c.v}`):ACT[c.a].n}
 const MODEN={vengeance:"Flip 7 Vengeance",classic:"Flip 7 clásico",liquid:"Flip 7 Liquid Death"};
@@ -260,6 +263,8 @@ const hasMurder=p=>p.cards.some(c=>c.t==="m"&&c.v==="murder");
 
 /* ---------- estado ---------- */
 let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+// partidas de Vengeance guardadas con el mazo viejo: se sacan las cartas que no son de este mazo
+if(S&&(!S.mode||S.mode==="vengeance")){const ok=c=>c&&(c.t!=="a"||VACT.includes(c.a));["deck","discard"].forEach(k=>{if(Array.isArray(S[k]))S[k]=S[k].filter(ok)})}
 const save=()=>{if(SIM)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 let R=null,UI={pick:null,ask:null,rev:null,turn:null,hot:null},running=false,cfg={bots:4,name:"",target:200,mode:"vengeance"};
 const P=i=>S.players[i];
