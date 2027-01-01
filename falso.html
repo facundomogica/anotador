@@ -126,6 +126,7 @@ tfoot td{font-weight:900;border-top:2px solid var(--ink);border-bottom:0;color:v
 </style>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="sh" id="sh"></div></div>
 
+<script src="orden.js"></script>
 <script>
 {
 const COLS=["#f06252","#3cb4c8","#8bc34a","#f5a623","#9b59b6","#e84393","#2d388f","#16a085"];
@@ -138,6 +139,7 @@ let D={names:["","",""],mode:"sube",max:null,fixed:5,rounds:10,dealer:0};
 
 const maxFor=n=>Math.floor(40/Math.max(2,n));
 const plan=()=>S.mode==="sube"?[...Array(S.max).keys()].map(i=>i+1).concat([...Array(S.max-1).keys()].map(i=>S.max-1-i)):Array(S.rounds).fill(S.fixed);
+const col=i=>COLS[(S.cols?S.cols[i]:i)%8]; // el color sigue al jugador si cambia el orden
 const total=i=>S.rounds_.reduce((a,r)=>a+r.pts[i],0);
 const score=(bid,won)=>won*2+(bid===won?10:0);
 const order=d=>{const n=S.players.length;return[...Array(n).keys()].map(k=>(d+1+k)%n)}; // mano primero, el que reparte último
@@ -161,6 +163,7 @@ function setup(){
   <div class="rules"><b>Puntos:</b> 2 por cada mano ganada, siempre. Si ganás exactamente las que pediste, sumás 10 más.<br><b>Regla de oro:</b> la suma de los pedidos no puede ser igual a las cartas repartidas; el que reparte habla último y tiene que romper la igualdad.<br><b>Cartas, de mayor a menor:</b><ol><li>1 de espada · 1 de basto</li><li>7 de espada · 7 de oro</li><li>los 3 · los 2</li><li>1 de oro y 1 de copa</li><li>12, 11 y 10</li><li>7 de copa y 7 de basto</li><li>6, 5 y 4</li></ol>Sin triunfo y sin obligación de seguir el palo. Si empatan la carta más alta, gana el que la tiró primero.</div></div>`;
   document.querySelectorAll("#pl input").forEach(inp=>inp.oninput=()=>{D.names[+inp.dataset.i]=inp.value;const o=$("#dl").options[+inp.dataset.i];if(o)o.textContent=inp.value.trim()||"Jugador "+(+inp.dataset.i+1)});
   document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{D.names.splice(+b.dataset.del,1);setup()});
+  if(window.ordenable)ordenable($("#pl"),(a,b)=>{const p=ordenMover(D.names.map((_,i)=>i),a,b);ordenMover(D.names,a,b);D.dealer=p.indexOf(D.dealer);setup()});
   const ap=$("#addP");if(ap)ap.onclick=()=>{D.names.push("");setup();const a=document.querySelectorAll("#pl input");a[a.length-1].focus()};
   document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{D.mode=b.dataset.m;setup()});
   const num=(id,f)=>{const e=$(id);if(e)e.onchange=()=>{f(parseInt(e.value)||1);setup()}};
@@ -198,18 +201,18 @@ function render(){
         const okv=[...Array(cards+1).keys()].filter(x=>x!==forb),lst=okv.length>1?okv.slice(0,-1).join(", ")+" o "+okv[okv.length-1]:String(okv[0]);
         const sub=isD?(forb>=0&&forb<=cards?(cards<=7?`Puede pedir ${lst} · no ${forb}`:`No puede pedir ${forb}`):"Puede pedir cualquiera"):k===0?"Habla primero":"";
         const nextUp=step(v,1,cards,isD?forb:null),nextDn=step(v,-1,cards,isD?forb:null);
-        h+=`<div class="row" style="--c:${COLS[i%8]}"><span class="nm"><i></i>${esc(S.players[i])}${k===0?`<span class="tg m">mano</span>`:""}${isD?`<span class="tg d">reparte</span>`:""}</span><span class="stp"><button data-b="${i}" data-v="${nextDn}" ${nextDn==null?"disabled":""} aria-label="Pedir menos">−</button><b>${v}</b><button class="p" data-b="${i}" data-v="${nextUp}" ${nextUp==null?"disabled":""} aria-label="Pedir más">+</button></span><span class="sub${isD&&forb>=0&&forb<=cards?" bad":""}">${sub}</span></div>`});
+        h+=`<div class="row" style="--c:${col(i)}"><span class="nm"><i></i>${esc(S.players[i])}${k===0?`<span class="tg m">mano</span>`:""}${isD?`<span class="tg d">reparte</span>`:""}</span><span class="stp"><button data-b="${i}" data-v="${nextDn}" ${nextDn==null?"disabled":""} aria-label="Pedir menos">−</button><b>${v}</b><button class="p" data-b="${i}" data-v="${nextUp}" ${nextUp==null?"disabled":""} aria-label="Pedir más">+</button></span><span class="sub${isD&&forb>=0&&forb<=cards?" bad":""}">${sub}</span></div>`});
       const sum=ord.reduce((a,i)=>a+C.bids[i],0);
       h+=`<div class="tally"><span>Pedidas ${sum} · se reparten ${cards}</span><b>${sum>cards?`${sum-cards} ${sum-cards===1?"sobra":"sobran"}`:`${cards-sum} ${cards-sum===1?"libre":"libres"}`}</b></div></section><button class="big" id="toWon">Listo, a jugar</button>`;
     }else{
       ord.forEach((i,k)=>{const v=C.won[i],b=C.bids[i],pt=score(b,v);
-        h+=`<div class="row" style="--c:${COLS[i%8]}"><span class="nm"><i></i>${esc(S.players[i])}${i===d?`<span class="tg d">reparte</span>`:""}</span><span class="stp"><button data-w="${i}" data-v="${v-1}" ${v<=0?"disabled":""} aria-label="Una mano menos">−</button><b>${v}</b><button class="p" data-w="${i}" data-v="${v+1}" ${v>=cards?"disabled":""} aria-label="Una mano más">+</button></span><span class="sub">pidió ${b} · <span class="pts">+${pt}</span>${b===v?" · ¡acertó!":""}</span></div>`});
+        h+=`<div class="row" style="--c:${col(i)}"><span class="nm"><i></i>${esc(S.players[i])}${i===d?`<span class="tg d">reparte</span>`:""}</span><span class="stp"><button data-w="${i}" data-v="${v-1}" ${v<=0?"disabled":""} aria-label="Una mano menos">−</button><b>${v}</b><button class="p" data-w="${i}" data-v="${v+1}" ${v>=cards?"disabled":""} aria-label="Una mano más">+</button></span><span class="sub">pidió ${b} · <span class="pts">+${pt}</span>${b===v?" · ¡acertó!":""}</span></div>`});
       const sum=C.won.reduce((a,b)=>a+b,0),ok=sum===cards;
       h+=`<div class="tally${ok?"":" bad"}"><span>Manos repartidas ${sum} de ${cards}</span><b>${ok?"✓":sum<cards?`faltan ${cards-sum}`:`sobran ${sum-cards}`}</b></div></section><button class="big" id="saveR" ${ok?"":"disabled"}>Guardar ronda</button><button class="back2" id="toBid">← Volver a los pedidos</button>`;
     }
   }
-  h+=`<section class="st"><h3>Posiciones</h3>${rank.map((i,k)=>{const hits=S.rounds_.filter(r=>r.bids[i]===r.won[i]).length;return `<div class="pl${k===0&&n?" lead":""}" style="--c:${COLS[i%8]}"><span class="rk">${k+1}</span><span class="n">${esc(S.players[i])}</span><span class="t">${tot[i]}<small>puntos</small></span><span class="h">acertó ${hits} de ${n}</span></div>`}).join("")}</section>`;
-  h+=`<div class="acts"><button class="ghost" id="undo" ${n?"":"disabled"}>↶ Deshacer ronda</button></div>`;
+  h+=`<section class="st"><h3>Posiciones</h3>${rank.map((i,k)=>{const hits=S.rounds_.filter(r=>r.bids[i]===r.won[i]).length;return `<div class="pl${k===0&&n?" lead":""}" style="--c:${col(i)}"><span class="rk">${k+1}</span><span class="n">${esc(S.players[i])}</span><span class="t">${tot[i]}<small>puntos</small></span><span class="h">acertó ${hits} de ${n}</span></div>`}).join("")}</section>`;
+  h+=`<div class="acts"><button class="ghost" id="undo" ${n?"":"disabled"}>↶ Deshacer ronda</button><button class="ghost" id="bOrd">⇅ Cambiar orden</button></div>`;
   if(n){
     h+=`<section class="hist"><h3>Rondas</h3><p class="muted" style="margin:-4px 0 8px;font-size:13px">pedidas/ganadas · puntos</p><div class="scroll"><table><thead><tr><th>#</th>${S.players.map(p=>`<th>${esc(p)}</th>`).join("")}</tr></thead><tbody>${S.rounds_.map((r,k)=>`<tr><td>${k+1} <small>(${r.cards})</small></td>${S.players.map((p,i)=>`<td class="${r.bids[i]===r.won[i]?"hit":""}"><small>${r.bids[i]}/${r.won[i]}</small>${r.pts[i]}</td>`).join("")}</tr>`).reverse().join("")}</tbody><tfoot><tr><td>Total</td>${tot.map(t=>`<td>${t}</td>`).join("")}</tr></tfoot></table></div></section>`;
   }
@@ -218,6 +221,12 @@ function render(){
 }
 function step(v,dir,max,forb){let x=v+dir;if(x===forb)x+=dir;return x<0||x>max?null:x}
 function bind(){
+  // sigue repartiendo la misma persona en la ronda en curso
+  $("#bOrd").onclick=()=>ordenarPartida(S.players,S.players.map((p,i)=>col(i)),perm=>{
+    const np=S.players.length,n=S.rounds_.length,d=perm.indexOf((S.dealer0+n)%np),q=a=>perm.map(j=>a[j]);
+    S.cols=perm.map(j=>S.cols?S.cols[j]:j);S.players=q(S.players);S.dealer0=((d-n)%np+np)%np;
+    S.rounds_.forEach(r=>["bids","won","pts"].forEach(k=>r[k]=q(r[k])));if(S.cur){S.cur.bids=q(S.cur.bids);S.cur.won=q(S.cur.won)}
+    save();render()});
   document.querySelectorAll("[data-b]").forEach(b=>b.onclick=()=>{S.cur.bids[+b.dataset.b]=+b.dataset.v;render()});
   document.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>{S.cur.won[+b.dataset.w]=+b.dataset.v;render()});
   const tw=$("#toWon");if(tw)tw.onclick=()=>{S.cur.phase="won";S.cur.won=S.players.map(()=>0);render();window.scrollTo({top:0,behavior:"smooth"})};

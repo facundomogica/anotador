@@ -117,6 +117,7 @@ tfoot td{font-weight:800;border-top:2px solid var(--ink);border-bottom:0;color:v
 </style>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="sh" id="sh"></div></div>
 
+<script src="orden.js"></script>
 <script>
 {
 const G={id:"uno",mode:"high",max:10,target:500,targetLabel:"Gana el primero en llegar a",
@@ -138,6 +139,7 @@ let draft=["",""];
 let setupTarget=G.target;
 
 const total=i=>S.rounds.reduce((a,r)=>a+(r.pts[i]||0),0)+(S.adj[i]||0);
+const col=i=>COLS[(S.cols?S.cols[i]:i)%COLS.length]; // el color sigue al jugador si cambia el orden
 const isOut=i=>G.mode==="low"&&S.out[i];
 
 function recompute(){
@@ -165,6 +167,7 @@ function setup(){
   <div class="rules">${G.rulesHtml}</div></div>`;
   document.querySelectorAll("#pl input").forEach(inp=>inp.oninput=()=>draft[+inp.dataset.i]=inp.value);
   document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{draft.splice(+b.dataset.del,1);setup()});
+  if(window.ordenable)ordenable($("#pl"),(a,b)=>{ordenMover(draft,a,b);setup()});
   const ap=$("#addP");if(ap)ap.onclick=()=>{draft.push("");setup();const ins=document.querySelectorAll("#pl input");ins[ins.length-1].focus()};
   $("#tg").oninput=e=>setupTarget=e.target.value;
   $("#go").onclick=()=>{
@@ -191,12 +194,12 @@ function render(){
     const left=G.mode==="low"?S.target-t:S.target-t;
     const sub=S.out[i]?"eliminado":(G.mode==="low"?(left>=0?`le quedan ${left}`:""):(left>0?`faltan ${left}`:""));
     const canReb=G.rebuy&&S.out[i]&&w<0&&S.players.some((p,j)=>!S.out[j]);
-    h+=`<div class="pl${S.out[i]?" out":""}${lead?" lead":""}" style="--c:${COLS[i%COLS.length]}"><span class="rk">${k+1}</span><span class="nm">${esc(S.players[i])}${w===i?`<span class="tag">Ganó</span>`:""}${S.rebs[i]?`<span class="tag">reeng. ${S.rebs[i]}</span>`:""}</span><span class="tt">${t}<small>${sub}</small></span><span><div class="meter"><i style="width:${pct}%"></i></div>${canReb?`<button class="reb" data-reb="${i}">Reenganchar</button>`:""}</span></div>`;
+    h+=`<div class="pl${S.out[i]?" out":""}${lead?" lead":""}" style="--c:${col(i)}"><span class="rk">${k+1}</span><span class="nm">${esc(S.players[i])}${w===i?`<span class="tag">Ganó</span>`:""}${S.rebs[i]?`<span class="tag">reeng. ${S.rebs[i]}</span>`:""}</span><span class="tt">${t}<small>${sub}</small></span><span><div class="meter"><i style="width:${pct}%"></i></div>${canReb?`<button class="reb" data-reb="${i}">Reenganchar</button>`:""}</span></div>`;
   });
   h+=`</div>`;
   if(w>=0)h+=`<div class="win"><h2>¡Ganó ${esc(S.players[w])}!</h2><p style="margin:6px 0 0">${G.winText(S,w,total)}</p></div><button class="big" id="again">Otra partida con los mismos</button>`;
   else h+=`<button class="big" id="bRound">Cargar ronda ${n+1}</button>`;
-  h+=`<div class="acts"><button class="ghost" id="bUndo" ${n?"":"disabled"}>↶ Deshacer ronda</button></div>`;
+  h+=`<div class="acts"><button class="ghost" id="bUndo" ${n?"":"disabled"}>↶ Deshacer ronda</button><button class="ghost" id="bOrd">⇅ Cambiar orden</button></div>`;
   if(n){
     h+=`<div class="hist"><h3>Rondas</h3><div class="scroll"><table><thead><tr><th>#</th>${S.players.map(p=>`<th>${esc(p)}</th>`).join("")}</tr></thead><tbody>`;
     S.rounds.forEach((r,k)=>{h+=`<tr><td>${k+1}</td>${S.players.map((p,i)=>`<td>${r.skip&&r.skip[i]?"–":(r.pts[i]||0)}${r.mark&&r.mark[i]?`<span class="sp">${r.mark[i]}</span>`:""}</td>`).join("")}</tr>`});
@@ -207,6 +210,11 @@ function render(){
   const br=$("#bRound");if(br)br.onclick=openRound;
   const ag=$("#again");if(ag)ag.onclick=()=>{S.rounds=[];S.adj=S.players.map(()=>0);S.out=S.players.map(()=>false);S.rebs=S.players.map(()=>0);save();render()};
   $("#bUndo").onclick=()=>{if(!S.rounds.length)return;const r=S.rounds.pop();if(r.adjSnap)S.adj=r.adjSnap,S.rebs=r.rebSnap;save();render()};
+  $("#bOrd").onclick=()=>ordenarPartida(S.players,S.players.map((p,i)=>col(i)),perm=>{
+    const q=a=>a&&perm.map(j=>a[j]);
+    S.cols=perm.map(j=>S.cols?S.cols[j]:j);["players","adj","out","rebs"].forEach(k=>S[k]=q(S[k]));
+    S.rounds.forEach(r=>{["pts","mark","skip","adjSnap","rebSnap"].forEach(k=>{if(r[k])r[k]=q(r[k])});if(r.conga!=null)r.conga=perm.indexOf(r.conga)});
+    save();render()});
   document.querySelectorAll("[data-reb]").forEach(b=>b.onclick=()=>rebuy(+b.dataset.reb));
   save();
 }
@@ -235,7 +243,7 @@ function drawSheet(){
   h+=`<div class="lbl">${G.pickWinner?"Puntos en la mano de los demás":"Puntos de cada uno"}</div>`;
   S.players.forEach((p,i)=>{
     const dis=(G.pickWinner&&R.win===i)||isOut(i);
-    h+=`<div class="er${dis?" dis":""}" style="--c:${COLS[i%COLS.length]}"><span class="n"><i></i>${esc(p)}${isOut(i)?" · eliminado":""}${G.pickWinner&&R.win===i?" · ganó la mano":""}</span>`;
+    h+=`<div class="er${dis?" dis":""}" style="--c:${col(i)}"><span class="n"><i></i>${esc(p)}${isOut(i)?" · eliminado":""}${G.pickWinner&&R.win===i?" · ganó la mano":""}</span>`;
     if(!dis){
       h+=`<input type="number" inputmode="numeric" data-p="${i}" value="${R.pts[i]}" placeholder="0" aria-label="Puntos de ${esc(p)}">`;
       h+=`<div class="q">${G.quick.map((q,k)=>`<button data-q="${i}" data-k="${k}" class="${R.flag[i]===k?"on":""}">${q.t}</button>`).join("")}</div>`;

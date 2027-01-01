@@ -154,6 +154,7 @@ td .b{color:var(--coral);font-weight:700}
   <div class="sh-foot"><div class="row"><button class="ghost" id="shPrev">‹ Anterior</button><button class="big" id="shNext">Siguiente ›</button></div></div>
 </div>
 
+<script src="orden.js"></script>
 <script>
 {
 const COLORS=['#f06252','#3cb4c8','#8bc34a','#f5a623','#9b59b6','#e84393','#2d388f','#16a085','#d35400','#7f8c8d'];
@@ -323,13 +324,18 @@ function renderSetup(){hdr();
     $('#app').innerHTML=modesHtml();hdr();
     return;
   }
-  const v=isVm(setup.mode),locked=S.rounds.length>0;
-  $('#app').innerHTML=`<div class="status"><h2>¿Quiénes juegan?</h2><span class="muted"><span class="tag mo">${MODE_TAG[setup.mode]}</span> ${locked?'':'<button class="ed" id="chgMode">Cambiar juego</button>'}</span></div><div class="panel"><div id="names">${setup.names.map((n,i)=>`<div class="row" style="margin-bottom:8px"><span class="ov" style="width:24px;color:${COLORS[i%COLORS.length]};font-size:20px">${i+1}</span><input data-i="${i}" placeholder="Jugador ${i+1}" value="${esc(n)}" maxlength="18"><button class="x" data-rm="${i}" aria-label="Quitar jugador">×</button></div>`).join('')}</div><button class="ghost" id="add">+ Agregar jugador</button></div>
+  if(!setup.ids)setup.ids=setup.names.map(()=>null);if(!(setup.sd<setup.names.length))setup.sd=0;
+  const v=isVm(setup.mode),locked=S.rounds.length>0,cols=setupCols();
+  $('#app').innerHTML=`<div class="status"><h2>¿Quiénes juegan?</h2><span class="muted"><span class="tag mo">${MODE_TAG[setup.mode]}</span> ${locked?'':'<button class="ed" id="chgMode">Cambiar juego</button>'}</span></div><div class="panel"><div id="names">${setup.names.map((n,i)=>`<div class="row" style="margin-bottom:8px"><span class="ov" style="width:24px;color:${cols[i]};font-size:20px">${i+1}</span><input data-i="${i}" placeholder="Jugador ${i+1}" value="${esc(n)}" maxlength="18"><button class="x" data-rm="${i}" aria-label="Quitar jugador">×</button></div>`).join('')}</div><button class="ghost" id="add">+ Agregar jugador</button></div>
   <div class="ribbon">REGLAS</div><div class="panel"><label class="lbl" style="margin-top:0" for="tg">Puntos para ganar</label><input id="tg" type="number" inputmode="numeric" min="10" value="${setup.target}">
   ${v?`<label class="chk" style="margin-top:10px"><input type="checkbox" id="br" ${setup.brutal?'checked':''}> Modo brutal (puntos negativos, modificadoras a quien se pasó, Flip 7 puede restarle 15 a otro)</label>`:''}
-  <label class="lbl" for="sd">Reparte primero</label><select id="sd">${setup.names.map((n,i)=>`<option value="${i}">${esc(n||'Jugador '+(i+1))}</option>`).join('')}</select></div>
-  <button class="big" id="go">${S.rounds.length?'Guardar cambios':'Empezar partida'}</button>${S.rounds.length?'<p class="note">Si cambiás jugadores en una partida empezada, los nuevos arrancan con 0 en las rondas jugadas.</p>':''}`;
+  <label class="lbl" for="sd">${locked?`Reparte la ronda ${S.rounds.length+1}`:'Reparte primero'}</label><select id="sd">${setup.names.map((n,i)=>`<option value="${i}" ${i===setup.sd?'selected':''}>${esc(n||'Jugador '+(i+1))}</option>`).join('')}</select></div>
+  <button class="big" id="go">${S.rounds.length?'Guardar cambios':'Empezar partida'}</button>${S.rounds.length?'<p class="note">Si cambiás jugadores en una partida empezada, los nuevos arrancan con 0 en las rondas jugadas. Si cambiás el orden, cada uno sigue con sus puntos.</p>':''}`;
+  if(window.ordenable)ordenable($('#names'),(a,b)=>{readNames();const p=ordenMover(setup.names.map((_,i)=>i),a,b);ordenMover(setup.names,a,b);ordenMover(setup.ids,a,b);setup.sd=p.indexOf(setup.sd);renderSetup()});
 }
+/* color de cada renglón: el que ya tenía en la partida, o el primero libre */
+function setupCols(){const old=prevGame?prevGame.players:[],of=id=>id&&old.find(p=>p.id===id),used=new Set(setup.ids.map(of).filter(Boolean).map(p=>p.color));
+  return setup.ids.map((id,i)=>{const o=of(id);if(o)return o.color;const c=COLORS.find(c=>!used.has(c))||COLORS[i%COLORS.length];used.add(c);return c})}
 
 /* ---------- gráfico ---------- */
 function drawChart(st){
@@ -403,8 +409,8 @@ document.addEventListener('click',ev=>{
   if(b.id==='dlgNo'){hideDlg();return}
   if(b.id==='bRematch'){S.rounds=[];S.startDealer=(S.startDealer+1)%S.players.length;save();render();return}
   if(b.id==='bPlayers'){setup=null;const keep=S;S={...keep,players:[]};renderSetupFrom(keep);return}
-  if(b.id==='add'){readNames();setup.names.push('');renderSetup();return}
-  if(b.dataset.rm!=null){readNames();if(setup.names.length>2)setup.names.splice(+b.dataset.rm,1);renderSetup();return}
+  if(b.id==='add'){readNames();setup.names.push('');setup.ids.push(null);renderSetup();return}
+  if(b.dataset.rm!=null){readNames();if(setup.names.length>2){const k=+b.dataset.rm;setup.names.splice(k,1);setup.ids.splice(k,1);if(k<setup.sd)setup.sd--;setup.sd%=setup.names.length}renderSetup();return}
   if(b.id==='go')return startGame();
   if(b.dataset.mode){const m=b.dataset.mode;
     if(menu){
@@ -435,6 +441,7 @@ document.addEventListener('change',ev=>{
 });
 document.addEventListener('input',ev=>{
   const t=ev.target;
+  if(t.dataset.i!=null&&t.closest('#names')){const o=$('#sd')&&$('#sd').options[+t.dataset.i];if(o)o.textContent=t.value.trim()||'Jugador '+(+t.dataset.i+1)}
   if(t.id==='mv'&&draft){draft.e[S.players[cur].id].val=t.value;const x=draftScores()[S.players[cur].id];$('.calc .res').textContent=x.score;$('.tab.on small').textContent=x.score}
 });
 let dlgFn=null;
@@ -448,17 +455,18 @@ function confirmBox(b,msg){ // confirmación en dos toques (la vista no permite 
   pend=b;b.dataset.t=b.textContent;b.textContent=msg+' Tocá otra vez';
   setTimeout(()=>{if(pend===b){b.textContent=b.dataset.t;pend=null}},3500);return false;
 }
-function readNames(){document.querySelectorAll('#names input').forEach(i=>setup.names[+i.dataset.i]=i.value)}
+function readNames(){document.querySelectorAll('#names input').forEach(i=>setup.names[+i.dataset.i]=i.value);
+  const tg=$('#tg'),br=$('#br'),sd=$('#sd');if(tg)setup.target=parseInt(tg.value,10)||200;if(br)setup.brutal=br.checked;if(sd)setup.sd=+sd.value||0}
 let prevGame=null;
-function renderSetupFrom(keep){prevGame=keep;setup={names:keep.players.map(p=>p.name),target:keep.target,brutal:keep.brutal,mode:keep.mode||'vengeance'};renderSetup();$('#sd').value=keep.startDealer}
+function renderSetupFrom(keep){prevGame=keep;setup={names:keep.players.map(p=>p.name),ids:keep.players.map(p=>p.id),sd:(keep.startDealer+keep.rounds.length)%keep.players.length,target:keep.target,brutal:keep.brutal,mode:keep.mode||'vengeance'};renderSetup()}
 function startGame(){
   readNames();
   const names=setup.names.map((n,i)=>n.trim()||`Jugador ${i+1}`);
-  const old=prevGame?prevGame.players:[];
-  const players=names.map((n,i)=>{const o=old[i];return{id:o?o.id:'p'+Date.now().toString(36)+i,name:n,color:COLORS[i%COLORS.length]}});
+  const cols=setupCols(),jug=prevGame?prevGame.rounds.length:0,len=names.length;
+  const players=names.map((n,i)=>({id:setup.ids[i]||'p'+Date.now().toString(36)+i,name:n,color:cols[i]}));
   const tg=Math.max(10,parseInt($('#tg').value,10)||200);
   const brEl=$('#br');
-  S={mode:setup.mode,players,target:tg,brutal:isVm(setup.mode)&&!!(brEl&&brEl.checked),rounds:prevGame?prevGame.rounds:[],startDealer:+$('#sd').value||0};
+  S={mode:setup.mode,players,target:tg,brutal:isVm(setup.mode)&&!!(brEl&&brEl.checked),rounds:prevGame?prevGame.rounds:[],startDealer:((setup.sd-jug)%len+len)%len};
   prevGame=null;setup=null;save();render();
 }
 render();

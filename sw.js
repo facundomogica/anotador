@@ -1,10 +1,10 @@
 // Anotador: funciona sin conexión.
 // Al cambiar cualquier archivo, subí el número de VERSION para que los celulares bajen lo nuevo.
-const VERSION = 'anotador-v9';
+const VERSION = 'anotador-v10';
 const FONTS = 'anotador-fuentes';
 const ARCHIVOS = [
   './', 'index.html', 'juegos.html', 'truco.html', 'falso.html', 'bot.html',
-  'uno.html', 'papa.html', 'conga.html', 'flipbot.html',
+  'uno.html', 'papa.html', 'conga.html', 'flipbot.html', 'orden.js',
   'manifest.webmanifest', 'icon.png', 'icon-192.png', 'icon-maskable.png', 'apple-touch-icon.png'
 ];
 

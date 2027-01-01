@@ -138,6 +138,7 @@ tfoot td{font-weight:800;border-top:2px solid var(--ink);border-bottom:0;color:v
 </style>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="sh" id="sh"></div></div>
 
+<script src="orden.js"></script>
 <script>
 {
 const COLS=["#f2801f","#1f8f7a","#c94a7a","#2f6fd1","#8a5f33","#7d4fc4","#d1a21f","#4a4a4a"];
@@ -156,6 +157,7 @@ const BTN=[{l:"Un 1",v:100,ic:svgDie(1)},{l:"Un 5",v:50,ic:svgDie(5)},
   ...[1,2,3,4,5,6].map(n=>({l:`Tres ${n}`,v:n===1?1000:n*100,ic:svgTri(n),tri:1}))];
 const fmt=n=>n.toLocaleString("es-AR");
 
+const col=i=>COLS[(S.cols?S.cols[i]:i)%COLS.length]; // el color sigue al jugador si cambia el orden
 const tot=i=>S.turns.reduce((a,t)=>a+(t.p===i?t.pts:0),0);
 const winner=()=>{let w=-1,b=-1;S.players.forEach((p,i)=>{const t=tot(i);if(t>=S.target&&t>b){b=t;w=i}});return w};
 
@@ -167,6 +169,7 @@ function setup(){
   <div class="rules"><b>Cómo se juega:</b> tirás los 5 dados. Un 1 vale 100 y un 5 vale 50. Tres iguales valen el número × 100, y tres 1 valen 1.000. Apartás los que suman y elegís: te plantás y te anotás lo del turno, o seguís tirando los que quedan. Si en una tirada no sacás nada que sume, es <b>papa</b>: perdés todo lo del turno. Si apartás los 5 dados, volvés a tirar los 5.</div></div>`;
   document.querySelectorAll("#pl input").forEach(inp=>inp.oninput=()=>draft[+inp.dataset.i]=inp.value);
   document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{draft.splice(+b.dataset.del,1);setup()});
+  if(window.ordenable)ordenable($("#pl"),(a,b)=>{ordenMover(draft,a,b);setup()});
   const ap=$("#addP");if(ap)ap.onclick=()=>{draft.push("");setup();const a=document.querySelectorAll("#pl input");a[a.length-1].focus()};
   $("#tg").oninput=e=>setT=e.target.value;
   $("#go").onclick=()=>{const names=draft.map((n,i)=>n.trim()||`Jugador ${i+1}`);
@@ -175,7 +178,7 @@ function setup(){
 
 function render(){
   if(!S){setup();return}
-  const w=winner(),i=S.cur,acc=S.acc.reduce((a,b)=>a+b,0),c=COLS[i%COLS.length];
+  const w=winner(),i=S.cur,acc=S.acc.reduce((a,b)=>a+b,0),c=col(i);
   let h="";
   if(w>=0){
     h+=`<div class="win"><h2>¡Ganó ${esc(S.players[w])}!</h2><p style="margin:6px 0 0">Llegó a ${fmt(tot(w))} puntos.</p></div><button class="big" id="again">Otra partida con los mismos</button>`;
@@ -190,13 +193,17 @@ function render(){
     <div class="mini"><button id="bBack" ${S.acc.length?"":"disabled"}>↶ Sacar dado</button><button id="bUndo" ${S.turns.length?"":"disabled"}>↶ Turno anterior</button></div></section>`;
   }
   const order=S.players.map((p,k)=>k).sort((a,b)=>tot(b)-tot(a));
-  h+=`<section class="st"><h3>Posiciones · a ${fmt(S.target)}</h3>${order.map((k,r)=>{const t=tot(k);return `<div class="pl${k===i&&w<0?" now":""}" style="--c:${COLS[k%COLS.length]}"><span class="rk">${r+1}</span><span class="nm">${esc(S.players[k])}${k===i&&w<0?`<span class="tag">tira</span>`:""}${k===w?`<span class="tag">ganó</span>`:""}</span><span class="to">${fmt(t)}<small>${(n=>n===1?"1 papa":n+" papas")(S.turns.filter(x=>x.p===k&&x.papa).length)}</small></span><div class="meter"><i style="width:${Math.min(100,t/S.target*100)}%"></i></div></div>`}).join("")}</section>`;
+  h+=`<section class="st"><h3>Posiciones · a ${fmt(S.target)}</h3>${order.map((k,r)=>{const t=tot(k);return `<div class="pl${k===i&&w<0?" now":""}" style="--c:${col(k)}"><span class="rk">${r+1}</span><span class="nm">${esc(S.players[k])}${k===i&&w<0?`<span class="tag">tira</span>`:""}${k===w?`<span class="tag">ganó</span>`:""}</span><span class="to">${fmt(t)}<small>${(n=>n===1?"1 papa":n+" papas")(S.turns.filter(x=>x.p===k&&x.papa).length)}</small></span><div class="meter"><i style="width:${Math.min(100,t/S.target*100)}%"></i></div></div>`}).join("")}</section>`;
+  h+=`<div style="display:flex;margin-top:12px"><button class="ghost" id="bOrd">⇅ Cambiar orden</button></div>`;
   if(S.turns.length){
     const rows=[],cnt={};S.turns.forEach(t=>{const r=cnt[t.p]=(cnt[t.p]||0)+1;(rows[r-1]=rows[r-1]||{})[t.p]=t});
     h+=`<section class="hist"><h3>Turnos</h3><div class="scroll"><table><thead><tr><th>#</th>${S.players.map(p=>`<th>${esc(p)}</th>`).join("")}</tr></thead><tbody>${rows.map((r,k)=>`<tr><td>${k+1}</td>${S.players.map((p,j)=>{const t=r[j];return !t?"<td></td>":t.papa?`<td class="p">papa</td>`:`<td>${fmt(t.pts)}</td>`}).join("")}</tr>`).join("")}</tbody><tfoot><tr><td>Total</td>${S.players.map((p,j)=>`<td>${fmt(tot(j))}</td>`).join("")}</tr></tfoot></table></div></section>`;
   }
   $("#app").innerHTML=h;
   document.querySelectorAll("[data-b]").forEach(b=>b.onclick=()=>{S.acc.push(BTN[+b.dataset.b].v);save();render()});
+  $("#bOrd").onclick=()=>ordenarPartida(S.players,S.players.map((p,k)=>col(k)),perm=>{
+    S.cols=perm.map(j=>S.cols?S.cols[j]:j);S.players=perm.map(j=>S.players[j]);
+    S.turns.forEach(t=>t.p=perm.indexOf(t.p));S.cur=perm.indexOf(S.cur);save();render()});
   const fa=$("#fadd");if(fa)fa.onclick=()=>{const v=parseInt($("#fv").value);if(v>0){S.acc.push(v);save();render()}};
   const bp=$("#bPlant");if(bp)bp.onclick=()=>endTurn(false);
   const bpa=$("#bPapa");if(bpa)bpa.onclick=()=>endTurn(true);
