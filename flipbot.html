@@ -188,6 +188,10 @@ td,th{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white
 td:first-child,th:first-child{text-align:left}
 th{font-size:13px;color:var(--soft)}
 td.f7{color:var(--ok);font-weight:900}
+.tip{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line);color:var(--ink);text-align:left}
+.tip b{font-size:17px}.tip span{grid-column:1;font-size:14px;line-height:1.35}
+.tip button{grid-column:2;grid-row:1/3;min-height:44px;padding:0 10px;border:0;background:none;color:inherit;font:inherit;font-size:14px;text-decoration:underline;cursor:pointer}
+.tipb{display:block;width:100%;min-height:44px;margin-top:8px;border:1px solid var(--line);border-radius:12px;background:none;color:inherit;font:inherit;font-weight:700;cursor:pointer}
 </style>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="sh" id="sh"></div></div>
 
@@ -374,6 +378,14 @@ function botHit(p){const ns=nums(p);if(ns.some(c=>c.sp==="zero"))return true;
   if(rival>=S.target&&p.total+sc<=rival)return true;
   const behind=Math.max(0,best-p.total);
   return hitEV(p)>k-beh*behind/25}
+/* ---------- consejo para el jugador ---------- */
+// Mismo criterio que la máquina recién calibrada. Cuenta las cartas que quedan, sin mirar el orden del mazo.
+let TIP=false;try{TIP=localStorage.getItem("juego-flip7-consejo")==="1"}catch(e){}
+function advice(p){const b=BASE[S.mode||"vengeance"]||BASE.vengeance,k=p.k,h=p.beh;p.k=b.k;p.beh=b.beh;
+  let hit;try{hit=botHit(p)}finally{if(k===undefined)delete p.k;else p.k=k;if(h===undefined)delete p.beh;else p.beh=h}
+  const sv=!isVg()&&(has(p,"chance")||has(p,"kill")),risk=sv?0:Math.round(bustRisk(p)*100);
+  const n=7-nums(p).length,why=!R.deck.length?"Se mezclan los descartes antes de la próxima carta.":sv?`Si sale repetida te salva ${has(p,"chance")?"la Segunda oportunidad":"Kill a Card"}.`:`La próxima carta te hace pasar el ${risk}% de las veces.`;
+  return{hit,risk,txt:`${why} Tenés ${roundScore(p)} en la ronda${n<=2?` y te falta${n>1?"n":""} ${n} número${n>1?"s":""} para el Flip 7`:""}.`}}
 function botFreeze(p,act){if(act.includes(p)&&!botHit(p))return p;const o=act.filter(q=>q!==p);if(!o.length)return p;
   return o.reduce((a,b)=>{const f=q=>(1-bustRisk(q))*Math.max(0,22-roundScore(q))+threat(q)*.06;return f(b)>f(a)?b:a})}
 
@@ -650,7 +662,7 @@ function render(){if(SIM)return;
   h+=`<section class="me${pk&&pk.kind==="player"&&pk.list.includes(me.idx)?" pickp":""}${flash?" hitme":""}" data-p="${me.idx}" style="--c:${me.color}">${R.hits.length?`<div class="hits">${R.hits.slice(0,2).map((x,i)=>`<p${i?"":" class=new"} style="--c:${x.col}">⚡ ${esc(x.t)}</p>`).join("")}</div>`:""}${rowHTML(me,true)}`;
   if(pk){h+=`<div class="prompt">${esc(pk.prompt)}</div>`;
     if(pk.kind==="player")h+=`<div class="ptarget">${pk.list.map(i=>`<button data-tp="${i}" style="--c:${P(i).color}">${i===me.idx?"A mí":esc(P(i).name)}</button>`).join("")}</div>`}
-  else if(UI.ask)h+=`${R.phase==="deal"?`<p class="prompt">Ya tenés cartas antes del reparto: ¿querés tu carta o te plantás?</p>`:""}<div class="btns"><button class="hit" id="bHit">Pedir</button><button class="stay" id="bStay" ${UI.ask.zero?"disabled":""}>Plantarse</button></div>${UI.ask.zero?`<p class="wait">Con el Cero tenés que seguir pidiendo.</p>`:""}${UI.ask.kill?`<button class="killb" id="bKill">Usar Kill a Card ✝</button>`:""}`;
+  else if(UI.ask)h+=`${R.phase==="deal"?`<p class="prompt">Ya tenés cartas antes del reparto: ¿querés tu carta o te plantás?</p>`:""}<div class="btns"><button class="hit" id="bHit">Pedir</button><button class="stay" id="bStay" ${UI.ask.zero?"disabled":""}>Plantarse</button></div>${UI.ask.zero?`<p class="wait">Con el Cero tenés que seguir pidiendo.</p>`:""}${UI.ask.kill?`<button class="killb" id="bKill">Usar Kill a Card ✝</button>`:""}${UI.ask.zero?"":TIP?(()=>{const a=advice(me);return`<div class="tip" role="status"><b>💡 Yo ${a.hit?"pediría":"me plantaría"}</b><span>${esc(a.txt)}</span><button id="bTip">Ocultar</button></div>`})():`<button class="tipb" id="bTip">💡 Dame un consejo</button>`}`;
   else if(R.forced&&!meOut())h+=`<p class="prompt">${esc(R.forced)}</p>`;
   else if(meOut())h+=`${R.forced?`<p class="prompt">${esc(R.forced)}</p>`:`<p class="wait">${me.busted?"Te pasaste":"Estás plantado"}: la máquina juega rápido.</p>`}<button id="bSkip" style="display:block;width:100%;min-height:52px;margin-top:8px;border:0;border-radius:14px;background:#2d388f;color:#fef7da;font:900 18px Overpass,Roboto,sans-serif;border-bottom:4px solid #f06252;cursor:pointer" ${SKIP?"disabled":""}>${SKIP?"Saltando…":"Omitir y ver el resultado ⏭"}</button>`;
   else h+=`<p class="wait">${R.phase==="deal"?"Reparto: una carta para cada uno. Después te va a preguntar si pedís o te plantás.":me.busted?"Te pasaste: esperá a la próxima ronda.":me.stayed?"Estás plantado: ya no te van a preguntar en esta ronda.":UI.turn!=null?`Juega ${esc(NM(P(UI.turn)))}… después te toca decidir.`:""}</p>`;
@@ -664,6 +676,7 @@ function render(){if(SIM)return;
   const bk=$("#bSkip");if(bk)bk.onclick=skipNow;
   const bh=$("#bHit");if(bh)bh.onclick=()=>{if(!UI.ask)return;const r=UI.ask.res;UI.ask=null;r(true)};
   const bkl=$("#bKill");if(bkl)bkl.onclick=()=>{if(!UI.ask)return;const r=UI.ask.res;UI.ask=null;r("kill")};
+  const bt=$("#bTip");if(bt)bt.onclick=()=>{TIP=!TIP;try{localStorage.setItem("juego-flip7-consejo",TIP?"1":"0")}catch(e){}render()};
   const bs=$("#bStay");if(bs)bs.onclick=()=>{if(!UI.ask||UI.ask.zero)return;const r=UI.ask.res;UI.ask=null;r(false)};
   document.querySelectorAll("[data-tp]").forEach(b=>b.onclick=()=>{const p=UI.pick;if(!p)return;UI.pick=null;p.res(+b.dataset.tp)});
   document.querySelectorAll(".pl.pickp,.me.pickp,.seat.pickp").forEach(el=>el.onclick=e=>{if(e.target.closest("[data-tp]"))return;const p=UI.pick;if(!p)return;UI.pick=null;p.res(+el.dataset.p)});
