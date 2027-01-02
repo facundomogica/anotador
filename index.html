@@ -318,7 +318,7 @@ function renderMenu(){
   const g=S.players.length?`<div class="resume"><div><b>Partida en curso</b><span>${esc(MODE_NAME[S.mode]||'Flip 7')} · ${S.rounds.length?`ronda ${S.rounds.length+1}`:'sin rondas todavía'} · ${S.players.map(p=>esc(p.name)).join(', ')}</span></div><button class="big" id="bResume">Seguir</button></div>`:'';
   $('#app').innerHTML=g+modesHtml();hdr();
 }
-function renderSetup(){hdr();
+function renderSetup(){hdr();$('#bUndo').hidden=true;
   if(!setup)setup={names:S.players.length?S.players.map(p=>p.name):['','',''],target:S.target,brutal:S.brutal,mode:S.players.length?(S.mode||'vengeance'):null};
   if(!setup.mode){
     $('#app').innerHTML=modesHtml();hdr();
