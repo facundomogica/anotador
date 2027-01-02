@@ -5,13 +5,14 @@ css.textContent=`.asa{flex:none;width:40px;height:46px;border:0;border-radius:12
 .asa:focus-visible{outline:3px solid currentColor;opacity:1}
 .asa-on{position:relative;z-index:3;opacity:.95;filter:drop-shadow(0 8px 10px rgba(0,0,0,.3))}.asa-on .asa{cursor:grabbing;opacity:1}
 .asa-h{font-size:14px;opacity:.75;margin:2px 0 10px}
+.asa-b{display:block;width:100%;min-height:44px;margin:0 0 10px;border:2px solid var(--line);border-radius:12px;background:none;color:inherit;font:700 15px/1.2 system-ui,sans-serif;cursor:pointer}.asa-b[hidden]{display:none}
 .asa-l{margin:14px 0 0}.asa-l>div{display:flex;align-items:center;gap:10px;min-height:52px;margin-bottom:6px;padding:0 12px 0 4px;border:2px solid var(--line);border-left:8px solid var(--c);border-radius:14px;background:var(--card)}
 .asa-l b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:18px}`;
 document.head.appendChild(css);
 const mover=(a,de,a2)=>{a.splice(a2,0,a.splice(de,1)[0]);return a};
 
 // box: la lista; alMover(de,a): se llama al soltar. Con teclado: flechas arriba y abajo sobre ≡.
-function ordenable(box,alMover,ayuda){
+function ordenable(box,alMover,ayuda,borrar){
   const filas=[...box.children];if(filas.length<2)return;
   filas.forEach((f,i)=>{
     const h=document.createElement("button");h.type="button";h.className="asa";h.textContent="≡";
@@ -36,7 +37,18 @@ function ordenable(box,alMover,ayuda){
         if(ev.type==="pointerup"&&a!==i)alMover(i,a)};
       h.addEventListener("pointermove",mueve);h.addEventListener("pointerup",suelta);h.addEventListener("pointercancel",suelta)};
   });
-  if(ayuda!==false){const p=document.createElement("p");p.className="asa-h";p.textContent="Para cambiar el orden, arrastrá ≡ hacia arriba o hacia abajo.";box.after(p)}
+  if(ayuda!==false){const p=document.createElement("p");p.className="asa-h";p.textContent="Para cambiar el orden, arrastrá ≡ hacia arriba o hacia abajo.";box.after(p);if(borrar!==false)botonBorrar(box,p)}
+}
+
+// Botón para vaciar todos los nombres de una. Si fue sin querer, el mismo botón los devuelve.
+function botonBorrar(box,despues){
+  const ins=[...box.querySelectorAll("input")],b=document.createElement("button");let antes=null;
+  const pone=v=>ins.forEach((x,i)=>{x.value=v?v[i]:"";x.dispatchEvent(new Event("input",{bubbles:true}))});
+  const pinta=()=>{b.textContent=antes?"↶ Recuperar los nombres":"Borrar todos los nombres";b.hidden=!antes&&!ins.some(x=>x.value.trim())};
+  b.type="button";b.className="asa-b";
+  b.onclick=()=>{if(antes){const v=antes;antes=null;pone(v)}else{const v=ins.map(x=>x.value);pone(null);antes=v}pinta()};
+  ins.forEach(x=>x.addEventListener("input",e=>{if(e.isTrusted){antes=null;pinta()}}));
+  pinta();despues.after(b);
 }
 
 // Con la partida empezada: abre la hoja de la página y devuelve perm (perm[lugar nuevo] = lugar de antes).

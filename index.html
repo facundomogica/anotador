@@ -331,7 +331,7 @@ function renderSetup(){hdr();
   ${v?`<label class="chk" style="margin-top:10px"><input type="checkbox" id="br" ${setup.brutal?'checked':''}> Modo brutal (puntos negativos, modificadoras a quien se pasó, Flip 7 puede restarle 15 a otro)</label>`:''}
   <label class="lbl" for="sd">${locked?`Reparte la ronda ${S.rounds.length+1}`:'Reparte primero'}</label><select id="sd">${setup.names.map((n,i)=>`<option value="${i}" ${i===setup.sd?'selected':''}>${esc(n||'Jugador '+(i+1))}</option>`).join('')}</select></div>
   <button class="big" id="go">${S.rounds.length?'Guardar cambios':'Empezar partida'}</button>${S.rounds.length?'<p class="note">Si cambiás jugadores en una partida empezada, los nuevos arrancan con 0 en las rondas jugadas. Si cambiás el orden, cada uno sigue con sus puntos.</p>':''}`;
-  if(window.ordenable)ordenable($('#names'),(a,b)=>{readNames();const p=ordenMover(setup.names.map((_,i)=>i),a,b);ordenMover(setup.names,a,b);ordenMover(setup.ids,a,b);setup.sd=p.indexOf(setup.sd);renderSetup()});
+  if(window.ordenable)ordenable($('#names'),(a,b)=>{readNames();const p=ordenMover(setup.names.map((_,i)=>i),a,b);ordenMover(setup.names,a,b);ordenMover(setup.ids,a,b);setup.sd=p.indexOf(setup.sd);renderSetup()},true,!locked);
 }
 /* color de cada renglón: el que ya tenía en la partida, o el primero libre */
 function setupCols(){const old=prevGame?prevGame.players:[],of=id=>id&&old.find(p=>p.id===id),used=new Set(setup.ids.map(of).filter(Boolean).map(p=>p.color));
@@ -400,8 +400,8 @@ document.addEventListener('click',ev=>{
   if(b.id==='bRound')return openRound(null);
   if(b.dataset.edit!=null)return openRound(+b.dataset.edit);
   if(b.id==='bUndo'){ask('¿Deshacer la última ronda?',`Se borra la ronda ${S.rounds.length} con todos sus puntos.`,'Deshacer',()=>{S.rounds.pop();save();render()});return}
-  if(b.id==='bNew'){if(prevGame){S=prevGame;prevGame=null;setup=null}if(!S.rounds.length){render();return}
-    ask('¿Empezar una partida nueva?',`Se borran los puntos. Siguen los mismos jugadores y el mismo juego (${MODE_NAME[S.mode]||'Flip 7'}).`,'Sí, nueva partida',()=>{S.rounds=[];save();closeSheet();render();window.scrollTo({top:0})});return}
+  if(b.id==='bNew'){if(prevGame){S=prevGame;prevGame=null;setup=null}const nueva=()=>{S.rounds=[];save();closeSheet();const keep=S;S={...keep,players:[]};renderSetupFrom(keep);window.scrollTo({top:0})};if(!S.rounds.length){nueva();return}
+    ask('¿Empezar una partida nueva?','Se borran los puntos. Después podés cambiar, quitar o borrar los nombres antes de empezar.','Sí, nueva partida',nueva);return}
   if(b.id==='bHome'){const go=()=>{if(prevGame){S=prevGame;prevGame=null}setup=null;menu=true;closeSheet();save();render();window.scrollTo({top:0})};
     if(S.rounds.length||(prevGame&&prevGame.rounds.length))ask('¿Volver al menú?','Tu partida queda guardada. La seguís cuando vuelvas a Flip 7.','Volver al menú',go);else go();return}
   if(b.id==='bResume'){menu=false;render();window.scrollTo({top:0});return}
